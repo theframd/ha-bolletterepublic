@@ -1,0 +1,13 @@
+{
+  "granularity": "hourly",
+  "unita": "kWh",
+  "letture": [
+    {
+      "ora": "2026-11-01T00:00:00+01:00",
+      "valore": 0.412,
+      "fascia": "F3",
+      "aggiornato_al": "2026-11-04T06:00:00+01:00"
+    }
+  ],
+  "next_cursor": "cursor-ora-2"
+}

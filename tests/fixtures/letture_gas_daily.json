@@ -1,0 +1,10 @@
+{
+  "granularity": "daily",
+  "unita": "Smc",
+  "letture": [
+    { "giorno": "2026-11-01", "valore": 3.20 },
+    { "giorno": "2026-11-02", "valore": 4.10 },
+    { "giorno": "2026-11-03", "valore": 2.75 }
+  ],
+  "next_cursor": null
+}

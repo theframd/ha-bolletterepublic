@@ -1,0 +1,55 @@
+"""Import delle letture orarie nelle statistiche del recorder (Energy Dashboard).
+
+Logica pura (merge, retro-correzioni, DST) in data_logic.py; qui solo il
+trasporto verso recorder.statistics.
+"""
+from __future__ import annotations
+
+from typing import Dict
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.components.recorder.statistics import (
+    async_import_statistics,
+    get_last_statistics,
+)
+from homeassistant.util.dt import UTC
+
+from pyportale.models import LetturaOraria
+
+from .const import CONF_UTENZA_ID, DOMAIN
+from .data_logic import letture_to_stat_rows, merge_stat_rows, statistic_id
+
+
+async def async_update_statistics(
+    hass: HomeAssistant, utenza_id: str, letture: list[LetturaOraria]
+) -> None:
+    """Importa/aggiorna le statistiche di consumo per l'utenza.
+
+    Legge le statistiche esistenti (sopravvive ai riavvii), applica le
+    nuove letture con gestione retro-correzioni e reimporta la serie.
+    """
+    sid = statistic_id(utenza_id)
+    metadata = {
+        "has_mean": False,
+        "has_sum": True,
+        "source": DOMAIN,
+        "unit_of_measurement": "kWh",
+    }
+    last = await get_last_statistics(hass, 1, sid, True)
+    existing: Dict = {}
+    if last.get(sid):
+        # start (UTC) -> sum cumulativa; lo state si ricava dalla merge
+        existing = {row["start"]: row.get("state", 0.0) for row in last[sid]}
+    rows = merge_stat_rows(existing, letture_to_stat_rows(letture))
+    async_import_statistics(
+        hass,
+        metadata,
+        [
+            {
+                "start": row.start,
+                "state": row.state,
+                "sum": row.sum,
+            }
+            for row in rows
+        ],
+    )

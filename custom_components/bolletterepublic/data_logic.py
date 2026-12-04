@@ -1,0 +1,121 @@
+"""Logica pura della Fase 3: sensori consumo e statistiche recorder.
+
+Testabile senza Home Assistant. Le chiavi delle statistiche sono timestamp
+UTC: il cambio ora legale non produce buchi né doppioni (ogni istante UTC
+è univoco, gli offset +01:00/+02:00 dello stesso wall-clock autunnale dão
+UTC distinti).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Sequence
+
+from pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
+
+from .const import DOMAIN
+
+# Ritardo massimo del distributore prima che i dati siano considerati stantii
+# (il contratto parla di 1-3 giorni di ritardo su `aggiornato_al`).
+STALENESS_HOURS = 72
+
+
+def statistic_id(utenza_id: str) -> str:
+    """statistic_id per il recorder: deve essere lowercase."""
+    return f"{DOMAIN}:consumo_{utenza_id.lower()}"
+
+
+def parse_iso_utc(s: str) -> datetime:
+    """ISO 8601 con offset -> datetime UTC.
+
+    Solleva ValueError se manca l'offset (il contratto lo richiede sempre).
+    """
+    dt = datetime.fromisoformat(s)
+    if dt.tzinfo is None:
+        raise ValueError(f"timestamp senza offset: {s!r}")
+    return dt.astimezone(timezone.utc)
+
+
+@dataclass(frozen=True)
+class StatRow:
+    """Riga di statistica stile recorder: start UTC, state (kWh ora), sum cumulativa."""
+
+    start: datetime  # UTC
+    state: float
+    sum: float
+
+
+def letture_to_stat_rows(letture: Sequence[LetturaOraria]) -> List[StatRow]:
+    """Converte letture orarie in righe con sum cumulativa (crescente)."""
+    ordinate = sorted(letture, key=lambda l: parse_iso_utc(l.ora))
+    rows: List[StatRow] = []
+    totale = 0.0
+    for l in ordinate:
+        totale += l.valore
+        rows.append(StatRow(start=parse_iso_utc(l.ora), state=l.valore, sum=totale))
+    return rows
+
+
+def merge_stat_rows(
+    existing: Dict[datetime, float],
+    new_rows: Sequence[StatRow],
+) -> List[StatRow]:
+    """Merge con gestione delle retro-correzioni.
+
+    `existing` mappa start-UTC -> state gia' importato. Le letture nuove
+    sovrascrivono lo state dello stesso istante (retro-correzione del
+    distributore), poi la sum cumulativa viene ricalcolata sull'intera serie.
+    Chiavi UTC univoche: niente doppioni.
+    """
+    states: Dict[datetime, float] = dict(existing)
+    for row in new_rows:
+        states[row.start] = row.state
+    rows: List[StatRow] = []
+    totale = 0.0
+    for start in sorted(states):
+        totale += states[start]
+        rows.append(StatRow(start=start, state=states[start], sum=totale))
+    return rows
+
+
+def consumo_oggi(letture: Sequence[LetturaOraria], giorno: str) -> float:
+    """Somma delle letture orarie del giorno locale (YYYY-MM-DD)."""
+    return round(
+        sum(
+            l.valore
+            for l in letture
+            if datetime.fromisoformat(l.ora).date().isoformat() == giorno
+        ),
+        3,
+    )
+
+
+def ultima_lettura_attributes(
+    ultima: UltimaLettura, letture_24h: Sequence[LetturaOraria]
+) -> Dict[str, object]:
+    """Attributi del sensore ultima_lettura: valore/fascia + ultime 24 ore."""
+    return {
+        "ora": ultima.ora,
+        "fascia": ultima.fascia,
+        "ultime_24_ore": [
+            {"ora": l.ora, "valore": l.valore, "fascia": l.fascia}
+            for l in sorted(letture_24h, key=lambda x: x.ora)[-24:]
+        ],
+    }
+
+
+def is_fresh(
+    aggiornato_al: Optional[str],
+    now: Optional[datetime] = None,
+    max_age_hours: int = STALENESS_HOURS,
+) -> bool:
+    """Stato del binary_sensor 'aggiornamento': True se i dati sono recenti."""
+    if not aggiornato_al:
+        return False
+    now = now or datetime.now(timezone.utc)
+    return (now - parse_iso_utc(aggiornato_al)).total_seconds() <= max_age_hours * 3600
+
+
+def consumo_totale(letture_giornaliere: Sequence[LetturaGiornaliera]) -> float:
+    """Somma della serie giornaliera (usata come fallback per consumo_totale)."""
+    return round(sum(l.valore for l in letture_giornaliere), 3)

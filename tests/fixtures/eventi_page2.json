@@ -1,0 +1,27 @@
+{
+  "eventi": [
+    {
+      "id": "c4a0b3d2-0000-4000-8000-000000000002",
+      "tipo": "errore_pagamenti",
+      "created_at": "2026-12-03T09:12:00+01:00",
+      "utenza_id": "IT001E00000000",
+      "bolletta_id": "BL-2026-11-000123",
+      "tipo_errore": "doppio_addebito",
+      "importo": 87.40,
+      "descrizione": "Addebito duplicato bolletta ottobre",
+      "risolto": false
+    },
+    {
+      "id": "d5b1c4e3-0000-4000-8000-000000000003",
+      "tipo": "errore_pagamenti",
+      "created_at": "2026-12-04T18:00:00+01:00",
+      "utenza_id": "IT001E00000000",
+      "bolletta_id": "BL-2026-11-000123",
+      "tipo_errore": "doppio_addebito",
+      "importo": 87.40,
+      "descrizione": "Addebito duplicato bolletta ottobre",
+      "risolto": true
+    }
+  ],
+  "next_cursor": "d5b1c4e3-0000-4000-8000-000000000003"
+}

@@ -1,0 +1,18 @@
+{
+  "valuta": "EUR",
+  "mesi": [
+    {
+      "mese": "2026-10",
+      "spesa_totale": 87.40,
+      "materia_energia": 52.10,
+      "costi_fissi": 35.30
+    },
+    {
+      "mese": "2026-11",
+      "spesa_totale": 61.20,
+      "materia_energia": 38.90,
+      "costi_fissi": 22.30,
+      "in_corso": true
+    }
+  ]
+}

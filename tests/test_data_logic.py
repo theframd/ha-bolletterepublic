@@ -1,0 +1,150 @@
+"""Test Fase 3: logica pura di sensori e statistiche (senza homeassistant).
+
+DoD Fase 3 (parte testabile): statistiche coerenti con le letture, gestione
+retro-correzioni, cambio ora legale senza buchi né doppioni.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import pytest
+
+from pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
+
+from custom_components.bolletterepublic.data_logic import (
+    consumo_oggi,
+    consumo_totale,
+    is_fresh,
+    letture_to_stat_rows,
+    merge_stat_rows,
+    parse_iso_utc,
+    statistic_id,
+    ultima_lettura_attributes,
+)
+
+UTENZA = "IT001E00000000"
+
+
+def _l(ora: str, valore: float, fascia: str = "F3") -> LetturaOraria:
+    return LetturaOraria(ora=ora, valore=valore, fascia=fascia)
+
+
+# --------------------------------------------------------------------- #
+#  parse ISO / DST                                                      #
+# --------------------------------------------------------------------- #
+
+def test_parse_iso_utc_offset_positivo():
+    dt = parse_iso_utc("2026-11-30T14:00:00+01:00")
+    assert dt == datetime(2026, 11, 30, 13, 0, tzinfo=timezone.utc)
+
+
+def test_parse_iso_senza_offset_solleva():
+    with pytest.raises(ValueError):
+        parse_iso_utc("2026-11-30T14:00:00")
+
+
+def test_dst_fall_back_niente_doppioni():
+    """Cambio ora 2026-10-25: stessa ora locale con offset diversi -> UTC distinti."""
+    prima = parse_iso_utc("2026-10-25T02:30:00+02:00")  # CEST
+    dopo = parse_iso_utc("2026-10-25T02:30:00+01:00")  # CET
+    assert prima == datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc)
+    assert dopo == datetime(2026, 10, 25, 1, 30, tzinfo=timezone.utc)
+    assert prima != dopo  # stesso wall-clock, istanti UTC diversi: no doppioni
+
+
+def test_dst_spring_forward():
+    dt = parse_iso_utc("2026-03-29T03:30:00+02:00")
+    assert dt == datetime(2026, 3, 29, 1, 30, tzinfo=timezone.utc)
+
+
+# --------------------------------------------------------------------- #
+#  statistiche                                                          #
+# --------------------------------------------------------------------- #
+
+def test_statistic_id_lowercase():
+    assert statistic_id(UTENZA) == "bolletterepublic:consumo_it001e00000000"
+
+
+def test_letture_to_stat_rows_sum_cumulativa():
+    letture = [
+        _l("2026-11-01T02:00:00+01:00", 0.5),
+        _l("2026-11-01T00:00:00+01:00", 0.4),  # fuori ordine: viene ordinata
+        _l("2026-11-01T01:00:00+01:00", 0.6),
+    ]
+    rows = letture_to_stat_rows(letture)
+    assert [r.state for r in rows] == [0.4, 0.6, 0.5]
+    assert [r.sum for r in rows] == [0.4, 1.0, 1.5]  # sum crescente per Energy Dashboard
+    assert rows[0].start < rows[1].start < rows[2].start
+
+
+def test_merge_retro_correzione_sovrascrive():
+    """Il distributore corregge una lettura passata: lo state cambia, la sum si ricalcola."""
+    esistenti = {parse_iso_utc("2026-11-01T00:00:00+01:00"): 0.4}
+    nuove = letture_to_stat_rows([_l("2026-11-01T00:00:00+01:00", 0.9)])
+    merged = merge_stat_rows(esistenti, nuove)
+    assert len(merged) == 1  # stesso istante UTC: niente doppione
+    assert merged[0].state == 0.9
+    assert merged[0].sum == 0.9
+
+
+def test_merge_aggiunge_nuovi_istanti_e_ricalcola_sum():
+    esistenti = {
+        parse_iso_utc("2026-11-01T00:00:00+01:00"): 0.4,
+        parse_iso_utc("2026-11-01T01:00:00+01:00"): 0.6,
+    }
+    nuove = letture_to_stat_rows([_l("2026-11-01T02:00:00+01:00", 0.5)])
+    merged = merge_stat_rows(esistenti, nuove)
+    assert [r.sum for r in merged] == [0.4, 1.0, 1.5]
+
+
+def test_merge_dst_serie_completa_48_ore_una_sola_volta():
+    """Le 25 ore del giorno del cambio ora legale: 25 istanti UTC distinti."""
+    letture = []
+    # 2026-10-25 ha 25 ore locali: 00-02 CEST (+02:00) poi 02-24 CET (+01:00)
+    for h in range(0, 3):
+        letture.append(_l(f"2026-10-25T{h:02d}:00:00+02:00", 0.1))
+    for h in range(2, 24):
+        letture.append(_l(f"2026-10-25T{h:02d}:00:00+01:00", 0.1))
+    rows = letture_to_stat_rows(letture)
+    starts = [r.start for r in rows]
+    assert len(starts) == 25
+    assert len(set(starts)) == 25  # no buchi, no doppioni
+
+
+# --------------------------------------------------------------------- #
+#  sensori                                                               #
+# --------------------------------------------------------------------- #
+
+def test_consumo_oggi_somma_solo_il_giorno():
+    letture = [
+        _l("2026-11-30T10:00:00+01:00", 0.5),
+        _l("2026-11-30T11:00:00+01:00", 0.7),
+        _l("2026-11-29T10:00:00+01:00", 9.9),  # giorno prima: escluso
+    ]
+    assert consumo_oggi(letture, "2026-11-30") == pytest.approx(1.2)
+
+
+def test_consumo_totale_giornaliero():
+    giornaliere = [
+        LetturaGiornaliera(giorno="2026-11-01", valore=9.74),
+        LetturaGiornaliera(giorno="2026-11-02", valore=8.10),
+    ]
+    assert consumo_totale(giornaliere) == pytest.approx(17.84)
+
+
+def test_ultima_lettura_attributes_ultime_24():
+    ultima = UltimaLettura(ora="2026-11-30T14:00:00+01:00", valore=0.651, fascia="F1")
+    ore = [_l(f"2026-11-29T{h:02d}:00:00+01:00", 0.1) for h in range(24)]
+    ore.append(_l("2026-11-30T13:00:00+01:00", 0.6))  # 25 elementi: restano le ultime 24
+    attrs = ultima_lettura_attributes(ultima, ore)
+    assert attrs["fascia"] == "F1"
+    assert len(attrs["ultime_24_ore"]) == 24
+    assert attrs["ultime_24_ore"][-1]["ora"] == "2026-11-30T13:00:00+01:00"
+
+
+def test_is_fresh():
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    assert is_fresh("2026-12-04T06:00:00+01:00", now) is True      # 5h fa
+    assert is_fresh("2026-12-02T06:00:00+01:00", now) is True      # 2 giorni fa: ancora ok
+    assert is_fresh("2026-11-30T06:00:00+01:00", now) is False     # 4 giorni fa: stantio (oltre 72h)
+    assert is_fresh(None, now) is False

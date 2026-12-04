@@ -1,0 +1,12 @@
+{
+  "granularity": "daily",
+  "unita": "kWh",
+  "letture": [
+    {
+      "giorno": "2026-11-01",
+      "valore": 9.74,
+      "fasce": { "F1": 2.10, "F2": 3.45, "F3": 4.19 }
+    }
+  ],
+  "next_cursor": null
+}

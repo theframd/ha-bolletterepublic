@@ -1,0 +1,24 @@
+{
+  "utenze": [
+    {
+      "id": "IT001E00000000",
+      "tipo": "elettrica",
+      "pod": "IT001E00000000",
+      "operatore": "Enel Energia",
+      "fasce_abilitate": true,
+      "tipo_misura": "oraria",
+      "unita": "kWh",
+      "aggiornato_al": "2026-11-30T00:00:00+01:00"
+    },
+    {
+      "id": "IT0000000000000",
+      "tipo": "gas",
+      "pdr": "IT0000000000000",
+      "operatore": "Eni Plenitude",
+      "fasce_abilitate": false,
+      "tipo_misura": "giornaliera",
+      "unita": "Smc",
+      "coefficiente_conversione_kwh": 10.71
+    }
+  ]
+}

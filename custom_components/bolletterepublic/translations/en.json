@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BolletteRepublic",
+        "description": "Paste the Bearer token generated in the portal's reserved area.",
+        "data": {
+          "token": "Bearer token"
+        }
+      },
+      "utenze": {
+        "title": "Select supplies",
+        "description": "One config entry (and one device) will be created for each selected supply.",
+        "data": {
+          "utenze": "Supplies"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Invalid token",
+        "description": "The token was revoked for supply {utenza_id}. Enter a new one.",
+        "data": {
+          "token": "New Bearer token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or revoked token",
+      "cannot_connect": "Cannot connect to the portal",
+      "rate_limited": "Rate limit reached, try again later",
+      "no_utenza": "Select at least one supply",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "reauth_successful": "Re-authentication successful"
+    }
+  }
+}

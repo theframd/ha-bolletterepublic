@@ -1,0 +1,9 @@
+{
+  "mese": "2026-11",
+  "totale_mensile": 22.30,
+  "voci": [
+    { "descrizione": "Trasporto e gestione contatore", "importo": 12.80 },
+    { "descrizione": "Oneri di sistema", "importo": 6.50 },
+    { "descrizione": "Accise", "importo": 3.00 }
+  ]
+}

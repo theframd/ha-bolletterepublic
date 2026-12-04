@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BolletteRepublic",
+        "description": "Incolla il Bearer token generato dall'area riservata del portale.",
+        "data": {
+          "token": "Bearer token"
+        }
+      },
+      "utenze": {
+        "title": "Seleziona le utenze",
+        "description": "Verrà creata una config entry (e un device) per ogni utenza selezionata.",
+        "data": {
+          "utenze": "Utenze"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token non valido",
+        "description": "Il token è stato revocato per l'utenza {utenza_id}. Inseriscine uno nuovo.",
+        "data": {
+          "token": "Nuovo Bearer token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Token non valido o revocato",
+      "cannot_connect": "Impossibile connettersi al portale",
+      "rate_limited": "Limite di richieste raggiunto, riprova tra poco",
+      "no_utenza": "Seleziona almeno un'utenza",
+      "unknown": "Errore imprevisto"
+    },
+    "abort": {
+      "reauth_successful": "Re-autenticazione riuscita"
+    }
+  }
+}

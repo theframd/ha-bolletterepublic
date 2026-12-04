@@ -1,0 +1,6 @@
+{
+  "mese": "2026-11",
+  "unita_misura": "EUR/kWh",
+  "prezzi": { "monoraria": 0.1423 },
+  "tipo_tariffa": "monoraria"
+}

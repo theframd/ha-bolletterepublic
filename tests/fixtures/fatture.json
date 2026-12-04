@@ -1,0 +1,5 @@
+{
+  "fatture": [
+    { "id": "BL-2026-11-000123", "mese": "2026-11", "importo": 87.40, "stato": "pagata" }
+  ]
+}

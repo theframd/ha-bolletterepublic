@@ -1,0 +1,6 @@
+{
+  "mese": "2026-11",
+  "unita_misura": "EUR/kWh",
+  "prezzi": { "F1": 0.1523, "F2": 0.1380, "F3": 0.1251 },
+  "tipo_tariffa": "a_bande"
+}
