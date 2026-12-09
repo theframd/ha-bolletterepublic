@@ -1,0 +1,10 @@
+{
+  "granularity": "monthly",
+  "unita": "kWh",
+  "letture": [
+    { "mese": "2026-03", "valore": 58.85, "fasce": { "F1": 19.44, "F2": 14.19, "F3": 25.22 } },
+    { "mese": "2026-04", "valore": 181.48, "fasce": { "F1": 47.70, "F2": 40.82, "F3": 92.95 } },
+    { "mese": "2026-05", "valore": 187.52, "fasce": { "F1": 49.30, "F2": 42.18, "F3": 96.05 } }
+  ],
+  "next_cursor": null
+}

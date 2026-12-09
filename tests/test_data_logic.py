@@ -148,3 +148,37 @@ def test_is_fresh():
     assert is_fresh("2026-12-02T06:00:00+01:00", now) is True      # 2 giorni fa: ancora ok
     assert is_fresh("2026-11-30T06:00:00+01:00", now) is False     # 4 giorni fa: stantio (oltre 72h)
     assert is_fresh(None, now) is False
+
+
+# --------------------------------------------------------------------- #
+#  Granularita' dinamica (tipo_misura mensile reale)                    #
+# --------------------------------------------------------------------- #
+
+def test_granularity_for_tipo_misura():
+    from custom_components.bolletterepublic.data_logic import granularity_for_tipo_misura
+
+    assert granularity_for_tipo_misura("oraria") == "hourly"
+    assert granularity_for_tipo_misura("giornaliera") == "daily"
+    assert granularity_for_tipo_misura("mensile") == "monthly"   # caso reale
+    assert granularity_for_tipo_misura(None) == "monthly"
+
+
+async def test_letture_monthly_dal_client(make_client):
+    from custom_components.bolletterepublic.data_logic import (
+        consumo_totale,
+        letture_mensili_to_stat_rows,
+    )
+    from custom_components.bolletterepublic.economics_logic import consumo_per_fascia
+
+    routes = {"/utenze/IT001E99895516/letture": "letture_monthly.json"}
+    client, session = make_client(routes)
+    page = await client.get_letture("IT001E99895516", granularity="monthly")
+    assert session.requests[0]["params"]["granularity"] == "monthly"
+    assert len(page) == 3
+    assert consumo_totale(list(page)) == pytest.approx(58.85 + 181.48 + 187.52)
+    fasce = consumo_per_fascia(list(page))
+    assert fasce["F3"] == pytest.approx(25.22 + 92.95 + 96.05)
+
+    rows = letture_mensili_to_stat_rows(list(page))
+    assert [r.sum for r in rows] == pytest.approx([58.85, 240.33, 427.85])
+    assert rows[0].start == datetime(2026, 3, 1, tzinfo=timezone.utc)

@@ -22,7 +22,7 @@ from .pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
 from .pyportale.models import Evento, LetturaGiornaliera, LetturaOraria, UltimaLettura
 
 from .const import CONF_TOKEN, CONF_UTENZA_ID, DOMAIN
-from .data_logic import parse_iso_utc
+from .data_logic import granularity_for_tipo_misura, parse_iso_utc
 from .api_client import build_client
 
 LOGGER = logging.getLogger(__name__)
@@ -109,14 +109,23 @@ class DailyCoordinator(DataUpdateCoordinator[DailyData]):
         self._client = build_client(hass, entry_data[CONF_TOKEN])
         self._utenza_id = entry_data[CONF_UTENZA_ID]
         self._updated_after: Optional[str] = None
+        self._granularity: Optional[str] = None  # da tipo_misura reale
 
     async def _async_update_data(self) -> DailyData:
         mese = date.today().strftime("%Y-%m")
+        if self._granularity is None:
+            utenze, err = await _call(self._client, self._client.get_utenze())
+            if err is not None:
+                raise err
+            tipo = next(
+                (u.tipo_misura for u in utenze if u.id == self._utenza_id), None
+            )
+            self._granularity = granularity_for_tipo_misura(tipo)
         daily_page, err = await _call(
             self._client,
             self._client.get_letture(
                 self._utenza_id,
-                granularity="daily",
+                granularity=self._granularity,
                 updated_after=self._updated_after,
             ),
         )
@@ -138,10 +147,13 @@ class DailyCoordinator(DataUpdateCoordinator[DailyData]):
         if err is not None:
             raise err
         if daily_page and daily_page.items:
-            self._updated_after = max(
-                parse_iso_utc(f"{l.giorno}T23:59:59+01:00").isoformat()
-                for l in daily_page.items
-            )
+            if self._granularity == "monthly":
+                self._updated_after = max(l.mese for l in daily_page.items)
+            else:
+                self._updated_after = max(
+                    parse_iso_utc(f"{l.giorno}T23:59:59+01:00").isoformat()
+                    for l in daily_page.items
+                )
         return DailyData(
             letture=list(daily_page.items) if daily_page else [],
             spese=spese,

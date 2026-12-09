@@ -116,6 +116,31 @@ def is_fresh(
     return (now - parse_iso_utc(aggiornato_al)).total_seconds() <= max_age_hours * 3600
 
 
-def consumo_totale(letture_giornaliere: Sequence[LetturaGiornaliera]) -> float:
-    """Somma della serie giornaliera (usata come fallback per consumo_totale)."""
-    return round(sum(l.valore for l in letture_giornaliere), 3)
+def consumo_totale(letture: Sequence) -> float:
+    """Somma della serie (giornaliera o mensile: entrambi hanno .valore)."""
+    return round(sum(l.valore for l in letture), 3)
+
+
+# --------------------------------------------------------------------- #
+#  Granularita' dinamica (tipo_misura reale: oraria/giornaliera/mensile) #
+# --------------------------------------------------------------------- #
+
+def granularity_for_tipo_misura(tipo_misura: Optional[str]) -> str:
+    """Sceglie la granularity delle letture in base a tipo_misura dell'utenza."""
+    return {"oraria": "hourly", "giornaliera": "daily"}.get(tipo_misura or "", "monthly")
+
+
+def _stat_start_mese(mese: str) -> datetime:
+    """Primo del mese in UTC (per le statistiche mensili)."""
+    y, m = mese.split("-")
+    return datetime(int(y), int(m), 1, tzinfo=timezone.utc)
+
+
+def letture_mensili_to_stat_rows(letture) -> List[StatRow]:
+    """Letture mensili -> righe statistiche (start = primo del mese UTC)."""
+    rows: List[StatRow] = []
+    totale = 0.0
+    for l in sorted(letture, key=lambda x: x.mese):
+        totale += l.valore
+        rows.append(StatRow(start=_stat_start_mese(l.mese), state=l.valore, sum=totale))
+    return rows

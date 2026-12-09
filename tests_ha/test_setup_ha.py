@@ -17,6 +17,7 @@ from custom_components.bolletterepublic.pyportale.models import (
     Prezzi,
     SerieSpese,
     SpesaMese,
+    Utenza,
     UltimaLettura,
     VoceCosto,
 )
@@ -44,6 +45,17 @@ def _patch_client():
         items=[], next_cursor=None
     )  # letture/eventi: genug, i sensori leggono quel che c'e'
     return [
+        patch(
+            f"custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_utenze",
+            AsyncMock(
+                return_value=[
+                    Utenza(
+                        id=UTENZA_LUCE, tipo="elettrica", operatore="Enel Energia",
+                        pod=UTENZA_LUCE, tipo_misura="giornaliera", unita="kWh",
+                    )
+                ]
+            ),
+        ),
         patch(
             "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_ultima_lettura",
             AsyncMock(
