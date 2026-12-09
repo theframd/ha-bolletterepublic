@@ -63,7 +63,7 @@ def test_filtra_letture_range():
         {"giorno": "2026-11-02", "valore": 4.10},
         {"giorno": "2026-11-03", "valore": 2.75},
     ]
-    from pyportale.models import LetturaGiornaliera
+    from custom_components.bolletterepublic.pyportale.models import LetturaGiornaliera
 
     l = [LetturaGiornaliera(giorno=x["giorno"], valore=x["valore"]) for x in letture]
     dentro = filtra_letture_range(l, date(2026, 11, 2), date(2026, 12, 4))
@@ -71,7 +71,7 @@ def test_filtra_letture_range():
 
 
 def test_gas_stat_rows_cumulativa_smc():
-    from pyportale.models import LetturaGiornaliera
+    from custom_components.bolletterepublic.pyportale.models import LetturaGiornaliera
 
     l = [
         LetturaGiornaliera(giorno="2026-11-02", valore=4.10),

@@ -14,7 +14,7 @@ from homeassistant.components.recorder.statistics import (
 )
 from homeassistant.util.dt import UTC
 
-from pyportale.models import LetturaOraria
+from .pyportale.models import LetturaOraria
 
 from .const import CONF_UTENZA_ID, DOMAIN
 from .data_logic import letture_to_stat_rows, merge_stat_rows, statistic_id

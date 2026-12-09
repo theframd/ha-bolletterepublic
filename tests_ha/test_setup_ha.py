@@ -9,7 +9,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.bolletterepublic.const import CONF_TOKEN, CONF_UTENZE, DOMAIN
-from pyportale.models import (
+from custom_components.bolletterepublic.pyportale.models import (
     CostiFissi,
     LetturaGiornaliera,
     Page,
@@ -44,7 +44,7 @@ def _patch_client():
     )  # letture/eventi: genug, i sensori leggono quel che c'e'
     return [
         patch(
-            "pyportale.client.PyPortaleClient.get_ultima_lettura",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_ultima_lettura",
             AsyncMock(
                 return_value=UltimaLettura(
                     ora="2026-11-30T14:00:00+01:00", valore=0.651, fascia="F1"
@@ -52,7 +52,7 @@ def _patch_client():
             ),
         ),
         patch(
-            "pyportale.client.PyPortaleClient.get_letture",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_letture",
             AsyncMock(
                 side_effect=lambda utenza_id, granularity="hourly", **kw: Page(
                     items=(
@@ -65,11 +65,11 @@ def _patch_client():
             ),
         ),
         patch(
-            "pyportale.client.PyPortaleClient.get_eventi",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_eventi",
             AsyncMock(return_value=Page(items=[], next_cursor=None)),
         ),
         patch(
-            "pyportale.client.PyPortaleClient.get_spese",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_spese",
             AsyncMock(
                 return_value=SerieSpese(
                     valuta="EUR",
@@ -78,7 +78,7 @@ def _patch_client():
             ),
         ),
         patch(
-            "pyportale.client.PyPortaleClient.get_prezzi",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_prezzi",
             AsyncMock(
                 return_value=Prezzi(
                     mese="2026-11",
@@ -89,7 +89,7 @@ def _patch_client():
             ),
         ),
         patch(
-            "pyportale.client.PyPortaleClient.get_costi_fissi",
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_costi_fissi",
             AsyncMock(
                 return_value=CostiFissi(
                     mese="2026-11",

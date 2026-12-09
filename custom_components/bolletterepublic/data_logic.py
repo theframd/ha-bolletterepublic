@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
 
-from pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
+from .pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
 
 from .const import DOMAIN
 

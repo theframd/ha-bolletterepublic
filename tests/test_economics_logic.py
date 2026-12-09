@@ -8,8 +8,8 @@ from __future__ import annotations
 import pytest
 
 from conftest import load_fixture
-from pyportale import PyPortaleClient
-from pyportale.models import Prezzi
+from custom_components.bolletterepublic.pyportale import PyPortaleClient
+from custom_components.bolletterepublic.pyportale.models import Prezzi
 
 from custom_components.bolletterepublic.economics_logic import (
     consumo_per_fascia,

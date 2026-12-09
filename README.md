@@ -30,9 +30,14 @@ Base URL fissa: `https://cassetto.bolletterepublic.it/api/home-automation/v1`
 ## Sviluppo
 
 ```bash
-pip install -e ".[test]"
-pytest          # 68 test: pyportale (9 endpoint) + logica flow/coordinator/eventi/diagnostica
+pytest                    # suite logica pura (tests/, qualsiasi Python >= 3.9)
+# suite integrazione reale HA (tests_ha/, richiede Python 3.12+):
+pip install pytest-homeassistant-custom-component
+python -m pytest tests_ha
 ```
+
+La libreria client `pyportale` è vendored in `custom_components/bollerepublic/pyportale`
+(niente `requirements` nel manifest: HACS non può installare da PyPI).
 
 La logica di business è in moduli Python puro (`*_logic.py`) testata con le fixture
 JSON del contratto; i file HA (`sensor.py`, `coordinator.py`, ...) sono wrapper sottili.

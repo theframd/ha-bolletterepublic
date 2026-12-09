@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import List, Sequence, Tuple
 
-from pyportale.models import LetturaGiornaliera, LetturaOraria
+from .pyportale.models import LetturaGiornaliera, LetturaOraria
 
 from .const import DOMAIN
 

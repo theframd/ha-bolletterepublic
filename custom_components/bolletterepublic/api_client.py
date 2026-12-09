@@ -4,7 +4,7 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from pyportale import PyPortaleClient
+from .pyportale import PyPortaleClient
 
 from .const import BASE_URL, CONF_TOKEN
 

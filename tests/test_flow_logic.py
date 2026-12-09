@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyportale import ApiError, AuthError, UtenzaNotFoundError
+from custom_components.bolletterepublic.pyportale import ApiError, AuthError, UtenzaNotFoundError
 from conftest import FakeResponse, load_fixture
 
 from custom_components.bolletterepublic.const import (

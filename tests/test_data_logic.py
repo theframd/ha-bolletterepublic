@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
+from custom_components.bolletterepublic.pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
 
 from custom_components.bolletterepublic.data_logic import (
     consumo_oggi,

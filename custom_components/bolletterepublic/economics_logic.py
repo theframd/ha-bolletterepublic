@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional, Sequence
 
-from pyportale.models import (
+from .pyportale.models import (
     CostiFissi,
     LetturaGiornaliera,
     Prezzi,

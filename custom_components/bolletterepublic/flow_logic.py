@@ -10,8 +10,8 @@ from typing import Any, Dict, List
 
 import aiohttp
 
-from pyportale import BASE_URL, PyPortaleClient
-from pyportale.models import Profilo, Utenza
+from .pyportale import BASE_URL, PyPortaleClient
+from .pyportale.models import Profilo, Utenza
 
 from .const import CONF_TOKEN, CONF_UTENZA_ID, CONF_UTENTE_ID
 

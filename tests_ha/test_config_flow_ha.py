@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bolletterepublic.const import CONF_TOKEN, CONF_UTENZE, DOMAIN
-from pyportale import BASE_URL
+from custom_components.bolletterepublic.pyportale import BASE_URL
 
 from conftest import load_fixture
 
@@ -65,7 +65,7 @@ async def test_flow_completo_due_utenze_due_entry(hass: HomeAssistant, mock_api)
 
 async def test_404_utenza_non_trovata_disabilita_entry(hass: HomeAssistant, aioclient_mock):
     """DoD Fase 2: 404 utenza-non-trovata -> entry disabilitata."""
-    from pyportale import BASE_URL
+    from custom_components.bolletterepublic.pyportale import BASE_URL
 
     aioclient_mock.get(f"{BASE_URL}/me", json=load_fixture("me.json"))
     aioclient_mock.get(f"{BASE_URL}/utenze", json=load_fixture("utenze.json"))
@@ -97,7 +97,7 @@ async def test_404_utenza_non_trovata_disabilita_entry(hass: HomeAssistant, aioc
 async def test_401_avvia_reauth(hass: HomeAssistant, aioclient_mock):
     """DoD Fase 2: 401 token-invalid -> flusso di re-auth avviato."""
     from homeassistant.config_entries import SOURCE_REAUTH
-    from pyportale import BASE_URL
+    from custom_components.bolletterepublic.pyportale import BASE_URL
 
     aioclient_mock.get(f"{BASE_URL}/me", json=load_fixture("me.json"))
     aioclient_mock.get(f"{BASE_URL}/utenze", json=load_fixture("utenze.json"))

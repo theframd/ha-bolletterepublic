@@ -8,8 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set
 
-from pyportale import filtra_eventi_nuovi
-from pyportale.models import Evento
+from .pyportale import filtra_eventi_nuovi
+from .pyportale.models import Evento
 
 from .const import DOMAIN
 

@@ -25,7 +25,7 @@ async def async_setup_entry(hass, entry) -> bool:
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-    from pyportale import ApiError, AuthError, UtenzaNotFoundError
+    from .pyportale import ApiError, AuthError, UtenzaNotFoundError
 
     from .flow_logic import check_utenza_exists
 

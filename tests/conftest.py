@@ -74,7 +74,7 @@ class FakeSession:
 
 @pytest.fixture
 def make_client():
-    from pyportale import PyPortaleClient
+    from custom_components.bolletterepublic.pyportale import PyPortaleClient
 
     def _make(routes: Dict[str, Any], token: str = "token-di-test"):
         session = FakeSession(routes)

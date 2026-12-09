@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import FakeResponse, load_fixture
-from pyportale.models import Evento
+from custom_components.bolletterepublic.pyportale.models import Evento
 
 from custom_components.bolletterepublic.events_logic import (
     EVENTO_ERRORE_PAGAMENTI,

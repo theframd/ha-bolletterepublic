@@ -15,7 +15,7 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
+from .pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
 
 from .const import CONF_TOKEN, CONF_UTENZA_ID, CONF_UTENZE, DOMAIN
 from .flow_logic import (

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyportale import (
+from custom_components.bolletterepublic.pyportale import (
     NOT_MODIFIED,
     ApiError,
     AuthError,
@@ -15,7 +15,7 @@ from pyportale import (
     UtenzaNotFoundError,
     filtra_eventi_nuovi,
 )
-from pyportale.models import (
+from custom_components.bolletterepublic.pyportale.models import (
     LetturaGiornaliera,
     LetturaOraria,
     Page,

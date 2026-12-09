@@ -18,8 +18,8 @@ from typing import List, Optional
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
-from pyportale.models import Evento, LetturaGiornaliera, LetturaOraria, UltimaLettura
+from .pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
+from .pyportale.models import Evento, LetturaGiornaliera, LetturaOraria, UltimaLettura
 
 from .const import CONF_TOKEN, CONF_UTENZA_ID, DOMAIN
 from .data_logic import parse_iso_utc

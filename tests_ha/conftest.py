@@ -27,7 +27,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 @pytest.fixture
 def mock_api(aioclient_mock):
     """Mock di tutti gli endpoint del contratto via aioclient_mock."""
-    from pyportale import BASE_URL
+    from custom_components.bolletterepublic.pyportale import BASE_URL
 
     base = BASE_URL
     aioclient_mock.get(f"{base}/me", json=load_fixture("me.json"))
