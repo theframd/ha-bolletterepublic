@@ -33,5 +33,50 @@
     "abort": {
       "reauth_successful": "Re-autenticazione riuscita"
     }
+  },
+  "entity": {
+    "sensor": {
+      "consumo_totale": {
+        "name": "Consumo totale"
+      },
+      "consumo_oggi": {
+        "name": "Consumo di oggi"
+      },
+      "ultima_lettura": {
+        "name": "Ultima lettura"
+      },
+      "spesa_mese_corrente": {
+        "name": "Spesa mese corrente"
+      },
+      "prezzo_energia": {
+        "name": "Prezzo energia attuale"
+      },
+      "costi_fissi_mese": {
+        "name": "Costi fissi del mese"
+      },
+      "consumo_f1": {
+        "name": "Consumo fascia F1"
+      },
+      "consumo_f2": {
+        "name": "Consumo fascia F2"
+      },
+      "consumo_f3": {
+        "name": "Consumo fascia F3"
+      },
+      "consumo_totale_smc": {
+        "name": "Consumo gas totale (Smc)"
+      },
+      "ultimo_risparmio": {
+        "name": "Ultimo risparmio trovato"
+      }
+    },
+    "binary_sensor": {
+      "aggiornamento": {
+        "name": "Dati aggiornati"
+      },
+      "errore_pagamenti": {
+        "name": "Errore pagamenti"
+      }
+    }
   }
 }

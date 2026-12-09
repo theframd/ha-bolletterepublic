@@ -51,3 +51,26 @@ def test_manifest_e_hacs_coerenti():
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "cloud_polling"
     assert hacs["name"]
+
+
+def test_ogni_translation_key_ha_nome_entita():
+    """Ogni translation_key di sensor/binary_sensor deve avere una traduzione."""
+    import json
+    import re
+
+    comp = os.path.join(
+        os.path.dirname(__file__), "..", "custom_components",
+        os.listdir(os.path.join(os.path.dirname(__file__), "..", "custom_components"))[0],
+    )
+    strings = json.load(open(os.path.join(comp, "strings.json")))
+    entity = strings.get("entity", {})
+
+    for platform in ("sensor", "binary_sensor"):
+        src = open(os.path.join(comp, f"{platform}.py")).read()
+        keys = {k for k in re.findall(r'_attr_translation_key\s*=\s*[f]?"([^"]+)"', src) if "{" not in k}
+        # chiavi dinamiche consumo_f1/f2/f3 (solo sensor)
+        if platform == "sensor":
+            for f in ("f1", "f2", "f3"):
+                keys.add(f"consumo_{f}")
+        for k in keys:
+            assert k in entity.get(platform, {}), f"manca traduzione {platform}.{k}"
