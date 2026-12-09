@@ -11,6 +11,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from custom_components.bolletterepublic.const import CONF_TOKEN, CONF_UTENZE, DOMAIN
 from custom_components.bolletterepublic.pyportale.models import (
     CostiFissi,
+    Evento,
     LetturaGiornaliera,
     Page,
     Prezzi,
@@ -66,14 +67,38 @@ def _patch_client():
         ),
         patch(
             "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_eventi",
-            AsyncMock(return_value=Page(items=[], next_cursor=None)),
+            AsyncMock(
+                return_value=Page(
+                    items=[
+                        Evento(
+                            id="b3f9a2c1-0000-4000-8000-000000000001",
+                            tipo="risparmio_trovato",
+                            created_at="2026-12-03T09:10:00+01:00",
+                            utenza_id=UTENZA_LUCE,
+                            dati={
+                                "valore_risparmio_annuo": 184.50,
+                                "valore_risparmio_mensile": 15.38,
+                                "operatore_proposto": "NeN",
+                                "validita_offerta": "2026-12-31",
+                            },
+                        )
+                    ],
+                    next_cursor=None,
+                )
+            ),
         ),
         patch(
             "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_spese",
             AsyncMock(
                 return_value=SerieSpese(
                     valuta="EUR",
-                    mesi=[SpesaMese(mese="2026-11", spesa_totale=61.20, in_corso=True)],
+                    mesi=[
+                        SpesaMese(
+                            mese=__import__("datetime").date.today().strftime("%Y-%m"),
+                            spesa_totale=61.20,
+                            in_corso=True,
+                        )
+                    ],
                 )
             ),
         ),
@@ -127,3 +152,24 @@ async def test_setup_entry_crea_device_e_sensor(mock_recorder_before_hass, hass:
         if e.domain == "sensor"
     ]
     assert len(sensori) >= 3  # consumo_totale, consumo_oggi, ultima_lettura, ...
+
+
+async def test_stati_entita_non_unknown(mock_recorder_before_hass, hass: HomeAssistant, mock_api):
+    """Gli stati dei sensori devono essere valorizzati (non 'unknown')."""
+    patches = _patch_client()
+    for p in patches:
+        p.start()
+    try:
+        await _flow_entra(hass, mock_api)
+        await hass.async_block_till_done()
+    finally:
+        for p in patches:
+            p.stop()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ent_reg = er.async_get(hass)
+    for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+        state = hass.states.get(e.entity_id)
+        print(e.entity_id, "->", state.state if state else "NO STATE")
+        assert state is not None, f"{e.entity_id} senza stato"
+        assert state.state not in ("unknown", "unavailable"), f"{e.entity_id} = {state.state}"

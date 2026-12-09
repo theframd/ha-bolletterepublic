@@ -17,20 +17,7 @@ from .coordinator import DailyCoordinator, HourlyCoordinator
 from .data_logic import consumo_oggi, consumo_totale, ultima_lettura_attributes
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
-    hourly: HourlyCoordinator = hass.data[DOMAIN][entry.entry_id]["hourly"]
-    daily: DailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
-    utenza_id = entry.data[CONF_UTENZA_ID]
-    async_add_entities(
-        [
-            ConsumoTotaleSensor(daily, entry),
-            ConsumoOggiSensor(hourly, entry),
-            UltimaLetturaSensor(hourly, entry),
-        ]
-    )
-
-
-class _Base(CoordinatorEntity):
+class _Base(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, entry) -> None:
@@ -212,6 +199,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:  # noqa: F
         SpesaMeseCorrenteSensor(daily, entry),
         PrezzoEnergiaSensor(daily, entry),
         CostiFissiMeseSensor(daily, entry),
+        ConsumoTotaleSmcSensor(daily, entry),
+        UltimoRisparmioSensor(hourly, entry),
     ]
     for fascia in ("F1", "F2", "F3"):
         entities.append(ConsumoFasciaSensor(daily, entry, fascia))
