@@ -209,3 +209,18 @@ def test_entity_keys_per_tipo_utenza():
     gas = entity_keys_for_utenza(is_gas=True, fasce_abilitate=False)
     assert gas == {"consumo_totale_smc", "consumo_totale_kwh", "ultimo_mese"}
     assert "consumo_f1" not in gas and "consumo_totale" not in gas
+
+
+def test_fallback_granularity():
+    from custom_components.bolletterepublic.data_logic import fallback_granularity
+
+    # hourly vuota + utenza mensile -> fallback monthly
+    assert fallback_granularity("mensile", [], "hourly") == "monthly"
+    # hourly vuota ma utenza oraria -> niente fallback (dati davvero assenti)
+    assert fallback_granularity("oraria", [], "hourly") is None
+    # hourly con dati -> niente fallback
+    assert fallback_granularity("mensile", [object()], "hourly") is None
+    # daily vuota + mensile -> monthly
+    assert fallback_granularity("mensile", [], "daily") == "monthly"
+    # daily con dati -> no
+    assert fallback_granularity("giornaliera", [object()], "daily") is None

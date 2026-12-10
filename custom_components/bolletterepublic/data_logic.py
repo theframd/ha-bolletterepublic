@@ -98,8 +98,15 @@ def ultima_lettura_attributes(
         "ora": ultima.ora,
         "fascia": ultima.fascia,
         "ultime_24_ore": [
-            {"ora": l.ora, "valore": l.valore, "fascia": l.fascia}
-            for l in sorted(letture_24h, key=lambda x: x.ora)[-24:]
+            {
+                "ora": getattr(l, "ora", None) or getattr(l, "giorno", None) or getattr(l, "mese", None),
+                "valore": l.valore,
+                "fascia": getattr(l, "fascia", None) or (l.fasce if hasattr(l, "fasce") else None),
+            }
+            for l in sorted(
+                letture_24h,
+                key=lambda x: getattr(x, "ora", None) or getattr(x, "giorno", None) or getattr(x, "mese", ""),
+            )[-24:]
         ],
     }
 
@@ -166,3 +173,15 @@ def entity_keys_for_utenza(is_gas: bool, fasce_abilitate: bool) -> set:
     elif fasce_abilitate:
         keys.update({"consumo_f1", "consumo_f2", "consumo_f3"})
     return keys
+
+
+def fallback_granularity(
+    tipo_misura: Optional[str], hourly_items: Sequence, granularity_usata: str
+) -> Optional[str]:
+    """Se la serie richiesta torna vuota e l'utenza non e' di quel tipo,
+    restituisce la granularity da ritentare (fallback), altrimenti None."""
+    if granularity_usata == "hourly" and not hourly_items and tipo_misura != "oraria":
+        return granularity_for_tipo_misura(tipo_misura)  # tipicamente "monthly"
+    if granularity_usata == "daily" and not hourly_items and tipo_misura not in ("giornaliera", None):
+        return granularity_for_tipo_misura(tipo_misura)
+    return None

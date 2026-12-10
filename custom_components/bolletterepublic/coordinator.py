@@ -22,7 +22,7 @@ from .pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
 from .pyportale.models import Evento, LetturaGiornaliera, LetturaOraria, UltimaLettura
 
 from .const import CONF_TOKEN, CONF_UTENZA_ID, DOMAIN
-from .data_logic import granularity_for_tipo_misura, parse_iso_utc
+from .data_logic import fallback_granularity, granularity_for_tipo_misura, parse_iso_utc
 from .api_client import build_client
 
 LOGGER = logging.getLogger(__name__)
@@ -85,6 +85,24 @@ class HourlyCoordinator(DataUpdateCoordinator[HourlyData]):
         )
         if err is not None:
             raise err
+        # fallback: se hourly e' vuota e l'utenza non e' oraria, riprova con la
+        # granularity corretta (tipicamente monthly)
+        tipo = None
+        if not page or not page.items:
+            utenze, err = await _call(self._client, self._client.get_utenze())
+            if err is None and utenze:
+                u = next((x for x in utenze if x.id == self._utenza_id), None)
+                tipo = u.tipo_misura if u else None
+            fb = fallback_granularity(tipo, list(page.items) if page else [], "hourly")
+            if fb:
+                page, err = await _call(
+                    self._client,
+                    self._client.get_letture(
+                        self._utenza_id, granularity=fb, from_=f"{oggi}T00:00:00+01:00"
+                    ),
+                )
+                if err is not None:
+                    raise err
         eventi_page, err = await _call(
             self._client, self._client.get_eventi(after=self._ultimo_evento_id)
         )
