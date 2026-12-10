@@ -182,3 +182,18 @@ async def test_letture_monthly_dal_client(make_client):
     rows = letture_mensili_to_stat_rows(list(page))
     assert [r.sum for r in rows] == pytest.approx([58.85, 240.33, 427.85])
     assert rows[0].start == datetime(2026, 3, 1, tzinfo=timezone.utc)
+
+
+def test_ultimo_mese_consuntivato():
+    import os as _os
+    from custom_components.bolletterepublic.data_logic import ultimo_mese_consuntivato
+    from custom_components.bolletterepublic.pyportale.models import LetturaMensile
+
+    mensili = [
+        LetturaMensile(mese="2026-04", valore=181.48),
+        LetturaMensile(mese="2026-05", valore=187.52),
+        LetturaMensile(mese="2026-03", valore=58.85),
+    ]
+    u = ultimo_mese_consuntivato(mensili)
+    assert u.mese == "2026-05" and u.valore == 187.52
+    assert ultimo_mese_consuntivato([]) is None

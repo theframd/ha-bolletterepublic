@@ -81,6 +81,9 @@
       },
       "consumo_totale_kwh": {
         "name": "Total gas consumption (kWh)"
+      },
+      "consumo_ultimo_mese": {
+        "name": "Last billed month"
       }
     },
     "binary_sensor": {

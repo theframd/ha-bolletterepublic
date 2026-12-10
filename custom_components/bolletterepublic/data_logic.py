@@ -144,3 +144,11 @@ def letture_mensili_to_stat_rows(letture) -> List[StatRow]:
         totale += l.valore
         rows.append(StatRow(start=_stat_start_mese(l.mese), state=l.valore, sum=totale))
     return rows
+
+
+def ultimo_mese_consuntivato(letture: Sequence) -> Optional[object]:
+    """Ultima voce della serie letture (giorno o mese), se presente."""
+    if not letture:
+        return None
+    key = lambda l: getattr(l, "mese", None) or getattr(l, "giorno", "")
+    return max(letture, key=key)

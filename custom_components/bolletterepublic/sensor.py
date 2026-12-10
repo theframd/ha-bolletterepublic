@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_UTENZA_ID, DOMAIN
 from .coordinator import DailyCoordinator, HourlyCoordinator
-from .data_logic import consumo_oggi, consumo_totale, ultima_lettura_attributes
+from .data_logic import consumo_totale, ultima_lettura_attributes, ultimo_mese_consuntivato
 
 
 class _Base(CoordinatorEntity, SensorEntity):
@@ -178,6 +178,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:  # noqa: F
     daily: DailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
     entities = [
         ConsumoTotaleSensor(daily, entry),
+        ConsumoUltimoMeseSensor(daily, entry),
         UltimaLetturaSensor(hourly, entry),
         SpesaMeseCorrenteSensor(daily, entry),
         PrezzoEnergiaSensor(daily, entry),
@@ -287,3 +288,35 @@ class ConsumoTotaleKwhSensor(_Base):
         if coeff is None:
             return None
         return smc_to_kwh(consumo_totale_smc(data.letture), coeff)
+
+
+# --------------------------------------------------------------------- #
+#  Ultimo mese consuntivato (utile per utenze a misura mensile)         #
+# --------------------------------------------------------------------- #
+
+
+class ConsumoUltimoMeseSensor(_Base):
+    """Valore dell'ultimo mese (o giorno) consuntivato dalla serie letture."""
+
+    _attr_device_class = _SDC.ENERGY
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_translation_key = "consumo_ultimo_mese"
+
+    def __init__(self, coordinator: DailyCoordinator, entry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{self._utenza_id}_consumo_ultimo_mese"
+
+    @property
+    def native_value(self):
+        data = self.coordinator.data
+        if not data or not data.letture:
+            return None
+        return ultimo_mese_consuntivato(data.letture).valore
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data
+        if not data or not data.letture:
+            return {}
+        u = ultimo_mese_consuntivato(data.letture)
+        return {"periodo": getattr(u, "mese", None) or getattr(u, "giorno", None)}

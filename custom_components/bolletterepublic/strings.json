@@ -81,6 +81,9 @@
       },
       "consumo_totale_kwh": {
         "name": "Consumo gas totale (kWh)"
+      },
+      "consumo_ultimo_mese": {
+        "name": "Ultimo mese consuntivato"
       }
     },
     "binary_sensor": {
