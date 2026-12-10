@@ -1,6 +1,8 @@
 """Test HA reali (PHACC): setup entry -> device + sensori + eventi HA."""
 from __future__ import annotations
 
+import pytest
+
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import SOURCE_USER
@@ -227,6 +229,13 @@ async def test_import_storico_scrive_statistiche(mock_recorder_before_hass, hass
     patches.append(
         _patch("custom_components.bolletterepublic.import_service.async_update_statistics", stats_mock)
     )
+    import_mock = AsyncMock(return_value=None)
+    patches.append(
+        _patch("custom_components.bolletterepublic.statistics.async_import_statistics", import_mock)
+    )
+    patches.append(
+        _patch("custom_components.bolletterepublic.statistics.get_last_statistics", lambda *a, **k: {})
+    )
     for p_ in patches:
         p_.start()
     try:
@@ -246,6 +255,17 @@ async def test_import_storico_scrive_statistiche(mock_recorder_before_hass, hass
         ent_reg = er.async_get(hass)
         eid = ent_reg.async_get_entity_id("sensor", DOMAIN, f"{UTENZA_LUCE}_consumo_totale")
         assert kwargs.get("sid") == eid
+        # end-to-end: async_update_statistics reale -> metadata con statistic_id
+        from custom_components.bolletterepublic.statistics import async_update_statistics
+        await async_update_statistics(hass, UTENZA_LUCE, monthly, unit="kWh", sid=eid)
+        assert import_mock.called
+        meta = import_mock.call_args.args[1]
+        assert meta["statistic_id"] == eid
+        assert meta["unit_of_measurement"] == "kWh"
+        assert meta["has_sum"] is True
+        rows = list(import_mock.call_args.args[2])
+        assert len(rows) == 92  # 31+30+31 giorni (mar-apr-mag fixture)
+        assert rows[-1]["sum"] == pytest.approx(58.85 + 181.48 + 187.52, abs=0.1)
         # le letture passano con le date originali (oggetti monthly con .mese)
         letture = stats_mock.call_args.args[2] if len(stats_mock.call_args.args) > 2 else kwargs.get("letture")
         assert [l.mese for l in letture] == ["2026-03", "2026-04", "2026-05"]

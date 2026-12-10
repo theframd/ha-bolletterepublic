@@ -49,6 +49,7 @@ async def async_update_statistics(
     """
     sid = sid or consumption_statistic_id(hass, utenza_id)
     metadata = {
+        "statistic_id": sid,  # Required: collega le statistiche all'entity
         "has_mean": False,
         "has_sum": True,
         "source": DOMAIN,
