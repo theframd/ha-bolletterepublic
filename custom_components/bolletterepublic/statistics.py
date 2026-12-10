@@ -25,6 +25,16 @@ from .data_logic import (
 )
 
 
+def consumption_statistic_id(hass: HomeAssistant, utenza_id: str) -> str:
+    """statistic_id = entity_id del sensore consumo_totale: la Energy Dashboard
+    (individual device) legge le statistiche collegate a quell'entity."""
+    from homeassistant.helpers import entity_registry as er
+
+    ent_reg = er.async_get(hass)
+    entry = ent_reg.async_get_entity_id("sensor", DOMAIN, f"{utenza_id}_consumo_totale")
+    return entry or statistic_id(utenza_id)
+
+
 async def async_update_statistics(
     hass: HomeAssistant,
     utenza_id: str,
@@ -37,7 +47,7 @@ async def async_update_statistics(
     Legge le statistiche esistenti (sopravvive ai riavvii), applica le
     nuove letture con gestione retro-correzioni e reimporta la serie.
     """
-    sid = sid or statistic_id(utenza_id)
+    sid = sid or consumption_statistic_id(hass, utenza_id)
     metadata = {
         "has_mean": False,
         "has_sum": True,

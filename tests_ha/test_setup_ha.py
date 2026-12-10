@@ -240,7 +240,12 @@ async def test_import_storico_scrive_statistiche(mock_recorder_before_hass, hass
         assert stats_mock.called
         kwargs = stats_mock.call_args.kwargs
         assert kwargs.get("unit") == "kWh"
-        assert kwargs.get("sid") in (None, statistic_id(UTENZA_LUCE))  # default = statistic_id
+        # statistic_id = entity_id del sensore consumo_totale (link Energy Dashboard)
+        from homeassistant.helpers import entity_registry as er
+
+        ent_reg = er.async_get(hass)
+        eid = ent_reg.async_get_entity_id("sensor", DOMAIN, f"{UTENZA_LUCE}_consumo_totale")
+        assert kwargs.get("sid") == eid
         # le letture passano con le date originali (oggetti monthly con .mese)
         letture = stats_mock.call_args.args[2] if len(stats_mock.call_args.args) > 2 else kwargs.get("letture")
         assert [l.mese for l in letture] == ["2026-03", "2026-04", "2026-05"]

@@ -52,16 +52,16 @@ async def async_setup_entry(hass, entry) -> bool:
     await hourly.async_config_entry_first_refresh()
     await daily.async_config_entry_first_refresh()
 
-    # importa le letture orarie nelle statistiche a ogni aggiornamento orario
-    entry.async_on_unload(
-        hourly.async_add_listener(
-            lambda: hass.async_create_task(
-                async_update_statistics(
-                    hass, utenza_id, list(hourly.data.oggi)
-                )
+    # importa le letture (orarie/giornaliere/mensili) nelle statistiche
+    def _import_stats():
+        d = daily.data
+        if d and d.letture:
+            hass.async_create_task(
+                async_update_statistics(hass, utenza_id, list(d.letture), unit="kWh")
             )
-        )
-    )
+
+    entry.async_on_unload(hourly.async_add_listener(_import_stats))
+    entry.async_on_unload(daily.async_add_listener(_import_stats))
 
     from .events import EventProcessor
 

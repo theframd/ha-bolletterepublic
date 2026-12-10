@@ -14,7 +14,7 @@ from .data_logic import (
 )
 from .gas_logic import kwh_statistic_id, smc_to_kwh
 from .import_logic import build_import_range
-from .statistics import async_update_statistics
+from .statistics import async_update_statistics, consumption_statistic_id
 from .api_client import build_client
 
 
@@ -66,5 +66,11 @@ async def async_import_storico(hass: HomeAssistant, entry, giorni: int) -> int:
                 hass, utenza_id, kwh, unit="kWh", sid=kwh_statistic_id(utenza_id)
             )
     else:
-        await async_update_statistics(hass, utenza_id, letture, unit="kWh")
+        await async_update_statistics(
+            hass,
+            utenza_id,
+            letture,
+            unit="kWh",
+            sid=consumption_statistic_id(hass, utenza_id),
+        )
     return len(letture)

@@ -169,13 +169,25 @@ class BollettePublicConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="import_storico", data_schema=schema)
 
     async def _async_import_entry(self, entry_data: dict, giorni: int) -> None:
-        """Attende il setup della entry e lancia l'import retroattivo."""
+        """Attende che la entry sia LOADED, poi lancia l'import retroattivo."""
+        import asyncio
+
         from .import_service import async_import_storico
 
-        for e in self.hass.config_entries.async_entries(DOMAIN):
-            if e.unique_id == f"{self._profilo.utente_id}:{entry_data['data'][CONF_UTENZA_ID]}":
+        uid = f"{self._profilo.utente_id}:{entry_data['data'][CONF_UTENZA_ID]}"
+        for _ in range(60):  # max 60s di attesa
+            await asyncio.sleep(1)
+            entry = next(
+                (e for e in self.hass.config_entries.async_entries(DOMAIN) if e.unique_id == uid),
+                None,
+            )
+            if entry is None:
+                continue
+            if entry.state.name == "LOADED":
                 try:
-                    await async_import_storico(self.hass, e, giorni)
+                    await async_import_storico(self.hass, entry, giorni)
                 except Exception:
                     pass
+                return
+            if entry.state.name in ("SETUP_ERROR", "NOT_LOADED"):
                 return
