@@ -52,6 +52,7 @@ def _patch_client():
                     Utenza(
                         id=UTENZA_LUCE, tipo="elettrica", operatore="Enel Energia",
                         pod=UTENZA_LUCE, tipo_misura="giornaliera", unita="kWh",
+                        aggiornato_al="2026-12-04T15:02:01+01:00",
                     )
                 ]
             ),
