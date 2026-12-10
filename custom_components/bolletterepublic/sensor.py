@@ -47,22 +47,6 @@ class ConsumoTotaleSensor(_Base):
         return consumo_totale(self.coordinator.data.letture)
 
 
-class ConsumoOggiSensor(_Base):
-    _attr_device_class = SensorDeviceClass.ENERGY
-    _attr_state_class = SensorStateClass.TOTAL
-    _attr_native_unit_of_measurement = "kWh"
-    _attr_translation_key = "consumo_oggi"
-
-    def __init__(self, coordinator: HourlyCoordinator, entry) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{self._utenza_id}_consumo_oggi"
-
-    @property
-    def native_value(self):
-        if not self.coordinator.data:
-            return None
-        return consumo_oggi(self.coordinator.data.oggi, date.today().isoformat())
-
 
 class UltimaLetturaSensor(_Base):
     _attr_translation_key = "ultima_lettura"
@@ -194,7 +178,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:  # noqa: F
     daily: DailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
     entities = [
         ConsumoTotaleSensor(daily, entry),
-        ConsumoOggiSensor(hourly, entry),
         UltimaLetturaSensor(hourly, entry),
         SpesaMeseCorrenteSensor(daily, entry),
         PrezzoEnergiaSensor(daily, entry),
@@ -202,6 +185,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:  # noqa: F
         ConsumoTotaleSmcSensor(daily, entry),
         UltimoRisparmioSensor(hourly, entry),
     ]
+    if daily.data and daily.data.utenza and daily.data.utenza.is_gas:
+        entities.append(ConsumoTotaleKwhSensor(daily, entry))
     for fascia in ("F1", "F2", "F3"):
         entities.append(ConsumoFasciaSensor(daily, entry, fascia))
     async_add_entities(entities)
@@ -268,3 +253,37 @@ class UltimoRisparmioSensor(_Base):
             "operatore_proposto": r.operatore_proposto,
             "validita_offerta": r.validita_offerta,
         }
+
+
+# --------------------------------------------------------------------- #
+#  Equivalente kWh del gas (coefficiente dal contratto o override)      #
+# --------------------------------------------------------------------- #
+
+from .const import CONF_COEFF_KWH
+from .gas_logic import smc_to_kwh
+
+
+class ConsumoTotaleKwhSensor(_Base):
+    """Consumo gas convertito in kWh (per Energy Dashboard). Solo utenze gas."""
+
+    _attr_device_class = _SDC.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_translation_key = "consumo_totale_kwh"
+
+    def __init__(self, coordinator: DailyCoordinator, entry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{self._utenza_id}_consumo_totale_kwh"
+        self._entry = entry
+
+    @property
+    def native_value(self):
+        data = self.coordinator.data
+        if not data or not data.letture or not data.utenza or not data.utenza.is_gas:
+            return None
+        coeff = self._entry.options.get(
+            CONF_COEFF_KWH, data.utenza.coefficiente_conversione_kwh
+        )
+        if coeff is None:
+            return None
+        return smc_to_kwh(consumo_totale_smc(data.letture), coeff)

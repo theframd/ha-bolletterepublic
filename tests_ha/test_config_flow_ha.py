@@ -52,6 +52,11 @@ async def test_flow_completo_due_utenze_due_entry(hass: HomeAssistant, mock_api)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_UTENZE: [UTENZA_LUCE, UTENZA_GAS]}
     )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "import_storico"  # chiede quanti giorni importare
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"giorni": 365}
+    )
     assert result["type"] == FlowResultType.CREATE_ENTRY
 
     entries = hass.config_entries.async_entries(DOMAIN)
@@ -85,9 +90,10 @@ async def test_404_utenza_non_trovata_disabilita_entry(hass: HomeAssistant, aioc
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TOKEN: "token-valido"}
     )
-    await hass.config_entries.flow.async_configure(
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_UTENZE: [UTENZA_LUCE]}
     )
+    await hass.config_entries.flow.async_configure(result["flow_id"], {"giorni": 30})
     await hass.async_block_till_done()
 
     entry = hass.config_entries.async_entries(DOMAIN)[0]
@@ -117,9 +123,10 @@ async def test_401_avvia_reauth(hass: HomeAssistant, aioclient_mock):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TOKEN: "token-valido"}
     )
-    await hass.config_entries.flow.async_configure(
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_UTENZE: [UTENZA_LUCE]}
     )
+    await hass.config_entries.flow.async_configure(result["flow_id"], {"giorni": 30})
     await hass.async_block_till_done()
 
     flussi = hass.config_entries.flow.async_progress_by_handler(DOMAIN)

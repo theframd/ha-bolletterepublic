@@ -34,9 +34,11 @@ async def _flow_entra(hass: HomeAssistant, mock_api) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TOKEN: "token-valido"}
     )
-    await hass.config_entries.flow.async_configure(
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_UTENZE: [UTENZA_LUCE]}
     )
+    assert result["step_id"] == "import_storico"
+    await hass.config_entries.flow.async_configure(result["flow_id"], {"giorni": 30})
 
 
 def _patch_client():
@@ -186,3 +188,62 @@ async def test_stati_entita_non_unknown(mock_recorder_before_hass, hass: HomeAss
         print(e.entity_id, "->", state.state if state else "NO STATE")
         assert state is not None, f"{e.entity_id} senza stato"
         assert state.state not in ("unknown", "unavailable"), f"{e.entity_id} = {state.state}"
+
+
+async def test_import_storico_scrive_statistiche(mock_recorder_before_hass, hass: HomeAssistant, mock_api):
+    """DoD: import_storico scarica il passato e scrive nelle statistiche con date originali."""
+    from unittest.mock import AsyncMock, patch as _patch
+    from conftest import load_fixture
+    from custom_components.bolletterepublic.import_service import async_import_storico
+    from custom_components.bolletterepublic.data_logic import statistic_id
+    from custom_components.bolletterepublic.pyportale.models import LetturaMensile
+
+    monthly = [
+        LetturaMensile(mese=m["mese"], valore=m["valore"], fasce=m.get("fasce", {}))
+        for m in load_fixture("letture_monthly.json")["letture"]
+    ]
+    patches = _patch_client()
+    patches.append(
+        _patch(
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_utenze",
+            AsyncMock(
+                return_value=[
+                    Utenza(
+                        id=UTENZA_LUCE, tipo="elettrica", operatore="Enel Energia",
+                        pod=UTENZA_LUCE, tipo_misura="mensile", unita="kWh",
+                        aggiornato_al="2026-12-04T15:02:01+01:00",
+                    )
+                ]
+            ),
+        )
+    )
+    patches.append(
+        _patch(
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_letture",
+            AsyncMock(return_value=Page(items=monthly, next_cursor=None)),
+        )
+    )
+    stats_mock = AsyncMock(return_value=None)
+    patches.append(
+        _patch("custom_components.bolletterepublic.import_service.async_update_statistics", stats_mock)
+    )
+    for p_ in patches:
+        p_.start()
+    try:
+        await _flow_entra(hass, mock_api)
+        await hass.async_block_till_done()
+        entry = hass.config_entries.async_entries(DOMAIN)[0]
+        assert entry.state.name == "LOADED"
+        n = await async_import_storico(hass, entry, 365)
+        assert n == 3  # 3 mesi importati
+        # statistiche chiamate con lo statistic_id corretto e unita' kWh
+        assert stats_mock.called
+        kwargs = stats_mock.call_args.kwargs
+        assert kwargs.get("unit") == "kWh"
+        assert kwargs.get("sid") in (None, statistic_id(UTENZA_LUCE))  # default = statistic_id
+        # le letture passano con le date originali (oggetti monthly con .mese)
+        letture = stats_mock.call_args.args[2] if len(stats_mock.call_args.args) > 2 else kwargs.get("letture")
+        assert [l.mese for l in letture] == ["2026-03", "2026-04", "2026-05"]
+    finally:
+        for p_ in patches:
+            p_.stop()

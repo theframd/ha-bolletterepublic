@@ -75,3 +75,22 @@ def letture_gas_to_stat_rows(
         totale += l.valore
         rows.append(GasStatRow(giorno=l.giorno, state=l.valore, sum=totale))
     return rows
+
+
+def valida_coefficiente(coeff: float) -> float:
+    """Valida il coefficiente di conversione Smc->kWh (override manuale)."""
+    if isinstance(coeff, bool) or not isinstance(coeff, (int, float)):
+        raise ValueError("coefficiente deve essere un numero")
+    if not 5.0 <= coeff <= 15.0:
+        raise ValueError("coefficiente fuori range realistico (5-15 kWh/Smc)")
+    return float(coeff)
+
+
+def smc_to_kwh(smc: float, coefficiente: float) -> float:
+    """Conversione Smc -> kWh con coefficiente (contratto o override)."""
+    return round(smc * valida_coefficiente(coefficiente), 3)
+
+
+def kwh_statistic_id(utenza_id: str) -> str:
+    """statistic_id per le statistiche gas in kWh (Energy Dashboard)."""
+    return f"{DOMAIN}:consumo_gas_kwh_{utenza_id.lower()}"

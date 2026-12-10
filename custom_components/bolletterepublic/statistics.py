@@ -26,21 +26,25 @@ from .data_logic import (
 
 
 async def async_update_statistics(
-    hass: HomeAssistant, utenza_id: str, letture: list[LetturaOraria]
+    hass: HomeAssistant,
+    utenza_id: str,
+    letture: list,
+    unit: str = "kWh",
+    sid: str | None = None,
 ) -> None:
     """Importa/aggiorna le statistiche di consumo per l'utenza.
 
     Legge le statistiche esistenti (sopravvive ai riavvii), applica le
     nuove letture con gestione retro-correzioni e reimporta la serie.
     """
-    sid = statistic_id(utenza_id)
+    sid = sid or statistic_id(utenza_id)
     metadata = {
         "has_mean": False,
         "has_sum": True,
         "source": DOMAIN,
-        "unit_of_measurement": "kWh",
+        "unit_of_measurement": unit,
     }
-    last = await get_last_statistics(hass, 1, sid, True)
+    last = get_last_statistics(hass, 1, sid, True, {"sum", "state"})
     existing: Dict = {}
     if last.get(sid):
         # start (UTC) -> sum cumulativa; lo state si ricava dalla merge

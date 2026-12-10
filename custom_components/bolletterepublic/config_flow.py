@@ -11,13 +11,14 @@ from typing import Any, Dict, List, Optional
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .pyportale import ApiError, AuthError, RateLimitError, UtenzaNotFoundError
 
-from .const import CONF_TOKEN, CONF_UTENZA_ID, CONF_UTENZE, DOMAIN
+from .const import CONF_TOKEN, CONF_UTENZA_ID, CONF_UTENZE, CONF_IMPORT_GIORNI, DOMAIN
 from .flow_logic import (
     build_entries,
     entry_unique_id,
@@ -37,6 +38,7 @@ class BollettePublicConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._token: Optional[str] = None
         self._profilo = None
         self._utenze: List = []
+        self._pending_entries: List = []
 
     async def async_step_user(
         self, user_input: Optional[Dict[str, Any]] = None
@@ -74,31 +76,9 @@ class BollettePublicConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "no_utenza"
             else:
                 entries = build_entries(self._profilo, selezionate, self._token)
-                # un flusso HA crea una sola entry: la prima via FlowResult,
-                # le altre vengono aggiunte direttamente al registro.
-                first, *rest = entries
-                for extra in rest:
-                    await self.async_set_unique_id(extra["unique_id"])
-                    self._abort_if_unique_id_configured()
-                    await self.hass.config_entries.async_add(
-                        config_entries.ConfigEntry(
-                            version=self.VERSION,
-                            minor_version=1,
-                            domain=DOMAIN,
-                            title=extra["title"],
-                            data=extra["data"],
-                            source=config_entries.SOURCE_USER,
-                            unique_id=extra["unique_id"],
-                            options={},
-                            discovery_keys={},
-                            subentries_data={},
-                        )
-                    )
-                await self.async_set_unique_id(first["unique_id"])
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=first["title"], data=first["data"]
-                )
+                # le entry vengono create nello step import_storico successivo
+                self._pending_entries = entries
+                return await self.async_step_import_storico()
         schema = vol.Schema(
             {
                 vol.Required(CONF_UTENZE): cv.multi_select(
@@ -143,3 +123,59 @@ class BollettePublicConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={CONF_UTENZA_ID: reauth_entry.data.get(CONF_UTENZA_ID, "")},
         )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        from .options_flow import BollettePublicOptionsFlow
+
+        return BollettePublicOptionsFlow(config_entry)
+
+    async def async_step_import_storico(self, user_input=None):
+        """Chiede quanti giorni importare retroattivamente (default 365)."""
+        if user_input is not None:
+            giorni = int(user_input.get(CONF_IMPORT_GIORNI, 365))
+            entries = self._pending_entries
+            first, *rest = entries
+            for extra in rest:
+                await self.async_set_unique_id(extra["unique_id"])
+                self._abort_if_unique_id_configured()
+                await self.hass.config_entries.async_add(
+                    config_entries.ConfigEntry(
+                        version=self.VERSION,
+                        minor_version=1,
+                        domain=DOMAIN,
+                        title=extra["title"],
+                        data=extra["data"],
+                        source=config_entries.SOURCE_USER,
+                        unique_id=extra["unique_id"],
+                        options={},
+                        discovery_keys={},
+                        subentries_data={},
+                    )
+                )
+            await self.async_set_unique_id(first["unique_id"])
+            self._abort_if_unique_id_configured()
+            result = self.async_create_entry(title=first["title"], data=first["data"])
+            # import retroattivo in background per ogni entry appena creata
+            for e in entries:
+                self.hass.async_create_task(
+                    self._async_import_entry(e, giorni), eager_start=True
+                )
+            return result
+        schema = vol.Schema(
+            {vol.Required(CONF_IMPORT_GIORNI, default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=730))}
+        )
+        return self.async_show_form(step_id="import_storico", data_schema=schema)
+
+    async def _async_import_entry(self, entry_data: dict, giorni: int) -> None:
+        """Attende il setup della entry e lancia l'import retroattivo."""
+        from .import_service import async_import_storico
+
+        for e in self.hass.config_entries.async_entries(DOMAIN):
+            if e.unique_id == f"{self._profilo.utente_id}:{entry_data['data'][CONF_UTENZA_ID]}":
+                try:
+                    await async_import_storico(self.hass, e, giorni)
+                except Exception:
+                    pass
+                return

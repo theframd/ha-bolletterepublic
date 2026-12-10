@@ -81,3 +81,30 @@ def test_gas_stat_rows_cumulativa_smc():
     assert [r.giorno for r in rows] == ["2026-11-01", "2026-11-02"]
     assert [r.sum for r in rows] == [3.20, 7.30]
     assert all(r.state > 0 for r in rows)
+
+
+# --------------------------------------------------------------------- #
+#  Conversione Smc->kWh e import retroattivo                             #
+# --------------------------------------------------------------------- #
+
+def test_smc_to_kwh():
+    from custom_components.bolletterepublic.gas_logic import smc_to_kwh, valida_coefficiente, kwh_statistic_id
+
+    assert smc_to_kwh(10.0, 10.69) == 106.9
+    assert valida_coefficiente(10.71) == 10.71
+    for bad in (0, 4.9, 15.1, True, "x"):
+        with pytest.raises(ValueError):
+            valida_coefficiente(bad)
+    assert kwh_statistic_id(UTENZA_GAS).endswith(":consumo_gas_kwh_it0000000000000")
+
+
+def test_build_import_range():
+    from custom_components.bolletterepublic.import_logic import build_import_range
+
+    da, a = build_import_range(365, oggi=date(2026, 12, 9))
+    assert da.startswith("2025-12-09T00:00:00")
+    assert a.startswith("2026-12-09T23:59:59")
+    with pytest.raises(ValueError):
+        build_import_range(0)
+    with pytest.raises(ValueError):
+        build_import_range(731)

@@ -114,12 +114,13 @@ async def async_setup(hass, config) -> bool:
     )
 
     async def _handle_import(call: ServiceCall) -> None:
+        from .import_service import async_import_storico
+
         giorni = call.data["giorni"]
-        range_import(giorni)  # valida e calcola il range [da, a]
-        for data in hass.data.get(DOMAIN, {}).values():
-            daily = data.get("daily")
-            if daily is not None:
-                await daily.async_refresh()
+        range_import(giorni)  # valida
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if entry.state.name == "LOADED":
+                await async_import_storico(hass, entry, giorni)
 
     hass.services.async_register(DOMAIN, "import_storico", _handle_import, schema=schema)
     return True

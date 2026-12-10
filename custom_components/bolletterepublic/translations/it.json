@@ -21,6 +21,13 @@
         "data": {
           "token": "Nuovo Bearer token"
         }
+      },
+      "import_storico": {
+        "title": "Importa lo storico",
+        "description": "Quanti giorni di dati passati vuoi importare nelle statistiche? (default 365, max 730)",
+        "data": {
+          "giorni": "Giorni da importare"
+        }
       }
     },
     "error": {
@@ -68,6 +75,9 @@
       },
       "ultimo_risparmio": {
         "name": "Ultimo risparmio trovato"
+      },
+      "consumo_totale_kwh": {
+        "name": "Consumo gas totale (kWh)"
       }
     },
     "binary_sensor": {
@@ -76,6 +86,16 @@
       },
       "errore_pagamenti": {
         "name": "Errore pagamenti"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni",
+        "data": {
+          "coefficiente_conversione_kwh": "Smc→kWh coefficient"
+        }
       }
     }
   }

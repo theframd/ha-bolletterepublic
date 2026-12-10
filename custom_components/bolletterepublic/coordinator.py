@@ -46,7 +46,8 @@ class DailyData:
     prezzi: Optional[object] = None
     costi_fissi: Optional[object] = None
     ultimo_aggiornamento: Optional[str] = None  # per updated_after
-    utenza_aggiornato_al: Optional[str] = None  # campo aggiornato_al di /utenze
+    utenza_aggiornato_al: Optional[str] = None  # campo atualizado_al di /utenze
+    utenza: Optional[object] = None  # oggetto Utenza completo
 
 
 async def _call(client, coro):
@@ -112,6 +113,7 @@ class DailyCoordinator(DataUpdateCoordinator[DailyData]):
         self._updated_after: Optional[str] = None
         self._granularity: Optional[str] = None  # da tipo_misura reale
         self._utenza_aggiornato_al: Optional[str] = None
+        self._utenza: Optional[object] = None
 
     async def _async_update_data(self) -> DailyData:
         mese = date.today().strftime("%Y-%m")
@@ -119,10 +121,10 @@ class DailyCoordinator(DataUpdateCoordinator[DailyData]):
             utenze, err = await _call(self._client, self._client.get_utenze())
             if err is not None:
                 raise err
-            utenza = next((u for u in utenze if u.id == self._utenza_id), None)
-            tipo = utenza.tipo_misura if utenza else None
+            self._utenza = next((u for u in utenze if u.id == self._utenza_id), None)
+            tipo = self._utenza.tipo_misura if self._utenza else None
             self._granularity = granularity_for_tipo_misura(tipo)
-            self._utenza_aggiornato_al = utenza.aggiornato_al if utenza else None
+            self._utenza_aggiornato_al = self._utenza.aggiornato_al if self._utenza else None
         daily_page, err = await _call(
             self._client,
             self._client.get_letture(
@@ -163,4 +165,5 @@ class DailyCoordinator(DataUpdateCoordinator[DailyData]):
             costi_fissi=costi,
             ultimo_aggiornamento=self._updated_after,
             utenza_aggiornato_al=self._utenza_aggiornato_al,
+            utenza=self._utenza,
         )
