@@ -48,7 +48,7 @@ async def async_import_storico(hass: HomeAssistant, entry, giorni: int) -> int:
 
     is_gas = bool(daily.data and daily.data.utenza and daily.data.utenza.is_gas)
     if is_gas:
-        unit = "Smc"
+        unit = "m³"  # Smc del contratto, unita' HA valida per gas
         sid = f"{DOMAIN}:consumo_gas_{utenza_id.lower()}"
         await async_update_statistics(hass, utenza_id, letture, unit=unit, sid=sid)
         # equivalente kWh per la Energy Dashboard

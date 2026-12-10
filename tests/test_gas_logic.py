@@ -27,7 +27,7 @@ async def test_letture_gas_in_smc_dal_portale(make_client):
     page = await client.get_letture(UTENZA_GAS, granularity="daily")
     assert len(page) == 3
     assert consumo_totale_smc(list(page)) == pytest.approx(3.20 + 4.10 + 2.75)
-    assert UNITA_GAS == "Smc"  # niente kWh
+    assert UNITA_GAS == "m³"  # unita' HA valida per gas (Smc del contratto)
 
 
 def test_gas_statistic_id():

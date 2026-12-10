@@ -54,7 +54,9 @@ async def async_update_statistics(
         "source": DOMAIN,
         "unit_of_measurement": unit,
     }
-    last = get_last_statistics(hass, 1, sid, True, {"sum", "state"})
+    last = await hass.async_add_executor_job(
+        get_last_statistics, hass, 1, sid, True, {"sum", "state"}
+    )
     existing: Dict = {}
     if last.get(sid):
         # start (UTC) -> sum cumulativa; lo state si ricava dalla merge

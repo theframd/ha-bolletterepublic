@@ -14,7 +14,7 @@ from .pyportale.models import LetturaGiornaliera, LetturaOraria
 from .const import DOMAIN
 
 # unita' Smc come arriva dal contratto (non si converte in kWh)
-UNITA_GAS = "Smc"
+UNITA_GAS = "m³"  # Smc del contratto -> unita' HA valida per device_class gas (m³)
 
 # limite del servizio import_storico (default 365 giorni, max 2 anni)
 IMPORT_STORICO_DEFAULT_GIORNI = 365
