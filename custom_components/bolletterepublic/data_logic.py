@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Sequence
+from zoneinfo import ZoneInfo
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from .pyportale.models import LetturaGiornaliera, LetturaOraria, UltimaLettura
 
@@ -185,3 +186,43 @@ def fallback_granularity(
     if granularity_usata == "daily" and not hourly_items and tipo_misura not in ("giornaliera", None):
         return granularity_for_tipo_misura(tipo_misura)
     return None
+
+# --------------------------------------------------------------------- #
+#  Distribuzione mensile -> statistiche GIORNALIERE (stima uniforme)   #
+#  Il totale del mese viene distribuito uniformemente sui giorni del     #
+#  mese; e' una STIMA dichiarata (la piattaforma non ha dati infra-     #
+#  mensili). I timestamp sono in ora locale italiana (Europe/Rome),     #
+#  quindi il cambio ora legale e' gestito correttamente.                #
+# --------------------------------------------------------------------- #
+
+LOCAL_TZ = ZoneInfo("Europe/Rome")
+
+
+def giorni_nel_mese(mese: str) -> int:
+    """Numero di giorni del mese 'YYYY-MM'."""
+    y, m = (int(x) for x in mese.split("-"))
+    if m == 12:
+        return (datetime(y + 1, 1, 1) - datetime(y, 12, 1)).days
+    return (datetime(y, m + 1, 1) - datetime(y, m, 1)).days
+
+
+def distribuisci_mese_su_giorni(mese: str, valore: float) -> List[Tuple[datetime, float]]:
+    """Distribuisce uniformemente il totale mensile sui giorni (stima)."""
+    n = giorni_nel_mese(mese)
+    giornaliero = round(valore / n, 4)
+    y, m = (int(x) for x in mese.split("-"))
+    return [
+        (datetime(y, m, d, 0, 0, tzinfo=LOCAL_TZ), giornaliero)
+        for d in range(1, n + 1)
+    ]
+
+
+def letture_mensili_to_daily_stat_rows(letture) -> List[StatRow]:
+    """Letture mensili -> righe statistiche GIORNALIERE con sum cumulativa."""
+    rows: List[StatRow] = []
+    totale = 0.0
+    for l in sorted(letture, key=lambda x: x.mese):
+        for start, val in distribuisci_mese_su_giorni(l.mese, l.valore):
+            totale += val
+            rows.append(StatRow(start=start.astimezone(timezone.utc), state=val, sum=round(totale, 4)))
+    return rows

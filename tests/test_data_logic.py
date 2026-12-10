@@ -224,3 +224,64 @@ def test_fallback_granularity():
     assert fallback_granularity("mensile", [], "daily") == "monthly"
     # daily con dati -> no
     assert fallback_granularity("giornaliera", [object()], "daily") is None
+
+
+# --------------------------------------------------------------------- #
+#  Import mensile -> statistiche giornaliere (stima uniforme)           #
+# --------------------------------------------------------------------- #
+
+def test_distribuzione_mensile_uniforme():
+    from custom_components.bolletterepublic.data_logic import (
+        distribuisci_mese_su_giorni,
+        giorni_nel_mese,
+    )
+
+    assert giorni_nel_mese("2026-11") == 30
+    assert giorni_nel_mese("2026-02") == 28
+    assert giorni_nel_mese("2026-12") == 31
+    giorni = distribuisci_mese_su_giorni("2026-11", 141)
+    assert len(giorni) == 30
+    assert giorni[0][1] == pytest.approx(141 / 30)
+    assert sum(v for _, v in giorni) == pytest.approx(141, abs=0.01)
+    # primo giorno di novembre in ora locale italiana
+    assert giorni[0][0].tzinfo is not None
+
+
+def test_distribuzione_dst_marzo_2026():
+    """Cambio ora 29 marzo 2026: i timestamp giornalieri hanno offset corretto."""
+    from custom_components.bolletterepublic.data_logic import distribuisci_mese_su_giorni
+
+    giorni = distribuisci_mese_su_giorni("2026-03", 130)
+    assert len(giorni) == 31
+    before = next(d for d, _ in giorni if d.day == 28)  # CET +01:00
+    after = next(d for d, _ in giorni if d.day == 30)   # CEST +02:00
+    assert before.utcoffset().total_seconds() == 3600
+    assert after.utcoffset().total_seconds() == 7200
+
+
+def test_mensili_to_daily_stat_rows_cumulativo():
+    import json as _json
+    from pathlib import Path as _P
+    from custom_components.bolletterepublic.data_logic import letture_mensili_to_daily_stat_rows
+    from custom_components.bolletterepublic.pyportale.models import LetturaMensile
+
+    fixture = _json.loads((_P(__file__).parent / "fixtures" / "letture_monthly_2026.json").read_text())
+    mensili = [LetturaMensile(mese=l["mese"], valore=l["valore"], fasce=l.get("fasce", {})) for l in fixture["letture"]]
+    rows = letture_mensili_to_daily_stat_rows(mensili)
+    # 28+31+30+31+30+31+30+31+31+30 = 303 giorni
+    assert len(rows) == 303
+    # sum finale = totale di tutti i mesi
+    assert rows[-1].sum == pytest.approx(111 + 130 + 85 + 86 + 86 + 92 + 112 + 113 + 128 + 141, abs=0.1)
+    # sum crescente
+    sums = [r.sum for r in rows]
+    assert sums == sorted(sums)
+    # primo giorno = 1 febbraio 2026 ora locale -> UTC 2026-01-31 23:00
+    assert rows[0].start == datetime(2026, 1, 31, 23, 0, tzinfo=timezone.utc)
+
+
+def test_consumo_totale_cumulativo_mensile():
+    from custom_components.bolletterepublic.data_logic import consumo_totale
+    from custom_components.bolletterepublic.pyportale.models import LetturaMensile
+
+    mensili = [LetturaMensile(mese="2026-10", valore=128), LetturaMensile(mese="2026-11", valore=141)]
+    assert consumo_totale(mensili) == 269  # contatore cumulativo crescente

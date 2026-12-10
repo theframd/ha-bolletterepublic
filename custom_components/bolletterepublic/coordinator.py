@@ -69,9 +69,31 @@ class HourlyCoordinator(DataUpdateCoordinator[HourlyData]):
         self._client = build_client(hass, entry_data[CONF_TOKEN])
         self._utenza_id = entry_data[CONF_UTENZA_ID]
         self._ultimo_evento_id: Optional[str] = None
+        self._tipo_misura: Optional[str] = None
 
     async def _async_update_data(self) -> HourlyData:
         oggi = date.today().isoformat()
+        # utenze non-orarie (mensili): niente chiamate hourly né latest
+        if self._tipo_misura is None:
+            utenze, err = await _call(self._client, self._client.get_utenze())
+            if err is not None:
+                raise err
+            u = next((x for x in utenze if x.id == self._utenza_id), None)
+            self._tipo_misura = u.tipo_misura if u else None
+        if self._tipo_misura != "oraria":
+            eventi_page, err = await _call(
+                self._client, self._client.get_eventi(after=self._ultimo_evento_id)
+            )
+            if err is not None:
+                raise err
+            if eventi_page and eventi_page.items:
+                self._ultimo_evento_id = eventi_page.next_cursor or eventi_page.items[-1].id
+            return HourlyData(
+                ultima=UltimaLettura(ora="", valore=0.0, fascia=None),
+                oggi=[],
+                eventi=list(eventi_page.items) if eventi_page else [],
+                ultimo_evento_id=self._ultimo_evento_id,
+            )
         ultima, err = await _call(
             self._client, self._client.get_ultima_lettura(self._utenza_id)
         )

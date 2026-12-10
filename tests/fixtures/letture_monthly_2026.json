@@ -1,0 +1,17 @@
+{
+  "granularity": "monthly",
+  "unita": "kWh",
+  "letture": [
+    { "mese": "2026-02", "valore": 111 },
+    { "mese": "2026-03", "valore": 130 },
+    { "mese": "2026-04", "valore": 85 },
+    { "mese": "2026-05", "valore": 86 },
+    { "mese": "2026-06", "valore": 86 },
+    { "mese": "2026-07", "valore": 92 },
+    { "mese": "2026-08", "valore": 112 },
+    { "mese": "2026-09", "valore": 113 },
+    { "mese": "2026-10", "valore": 128, "fasce": { "F1": 40, "F2": 44, "F3": 44 } },
+    { "mese": "2026-11", "valore": 141 }
+  ],
+  "next_cursor": null
+}

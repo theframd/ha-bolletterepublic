@@ -18,7 +18,7 @@ from .pyportale.models import LetturaOraria
 
 from .const import CONF_UTENZA_ID, DOMAIN
 from .data_logic import (
-    letture_mensili_to_stat_rows,
+    letture_mensili_to_daily_stat_rows,
     letture_to_stat_rows,
     merge_stat_rows,
     statistic_id,
@@ -62,7 +62,8 @@ async def async_update_statistics(
         # start (UTC) -> sum cumulativa; lo state si ricava dalla merge
         existing = {row["start"]: row.get("state", 0.0) for row in last[sid]}
     if letture and hasattr(letture[0], "mese"):
-        nuove = letture_mensili_to_stat_rows(letture)
+        # utenze mensili: distribuzione giornaliera (stima uniforme)
+        nuove = letture_mensili_to_daily_stat_rows(letture)
     else:
         nuove = letture_to_stat_rows(letture)
     rows = merge_stat_rows(existing, nuove)
