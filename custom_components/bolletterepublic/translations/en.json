@@ -23,10 +23,13 @@
         }
       },
       "import_storico": {
-        "title": "Import history",
-        "description": "How many days of past data do you want to import into statistics? (default 365, max 730)",
+        "title": "Import consumption history",
+        "description": "Do you want to import past data? Enter how many days of history to load (e.g. 365 = one year). Data is written to statistics with their original dates, so the Energy Dashboard shows the history right away. You can skip this and import later with the `bollerepublic.import_storico` service.",
         "data": {
-          "giorni": "Days to import"
+          "giorni": "Days of history to import (1-730)"
+        },
+        "data_description": {
+          "giorni": "Default 365 days (1 year). Maximum 730 (2 years)."
         }
       }
     },

@@ -164,7 +164,7 @@ class BollettePublicConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             return result
         schema = vol.Schema(
-            {vol.Required(CONF_IMPORT_GIORNI, default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=730))}
+            {vol.Optional(CONF_IMPORT_GIORNI, default=365): vol.All(vol.Coerce(int), vol.Range(min=1, max=730))}
         )
         return self.async_show_form(step_id="import_storico", data_schema=schema)
 
