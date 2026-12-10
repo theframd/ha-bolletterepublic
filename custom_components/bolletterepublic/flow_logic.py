@@ -51,9 +51,15 @@ def entry_unique_id(utente_id: str, utenza_id: str) -> str:
     return f"{utente_id}:{utenza_id}"
 
 
-def entry_title(u: Utenza) -> str:
+def device_name(u: Utenza) -> str:
+    """Nome device human-friendly: 'Elettricità <POD>' oppure 'Gas <PDR>'."""
     codice = u.pod or u.pdr or u.id
-    return f"BolletteRepublic {codice}"
+    tipo = "Gas" if u.is_gas else "Elettricità"
+    return f"{tipo} {codice}"
+
+
+def entry_title(u: Utenza) -> str:
+    return device_name(u)
 
 
 def build_entry_data(profilo: Profilo, u: Utenza, token: str) -> Dict[str, Any]:

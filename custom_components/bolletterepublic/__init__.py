@@ -80,12 +80,18 @@ async def async_setup_entry(hass, entry) -> bool:
         "event_processor": processor,
     }
 
-    # un device separato per utenza (luce e gas sono entry e device distinti)
+    # un device separato per utenza, nominato per tipo: "Elettricità <POD>" / "Gas <PDR>"
+    from .flow_logic import device_name
+
+    daily_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get("daily")
+    nome = entry.title
+    if daily_data is not None and daily_data.data and daily_data.data.utenza:
+        nome = device_name(daily_data.data.utenza)
     device_registry = dr.async_get(hass)
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, utenza_id)},
-        name=entry.title,
+        name=nome,
         manufacturer="BolletteRepublic",
     )
 

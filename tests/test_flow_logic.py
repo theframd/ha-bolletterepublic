@@ -143,3 +143,16 @@ async def test_check_utenza_ok(make_client):
 
 def test_entry_unique_id_e_title():
     assert entry_unique_id("u-8f2a", UTENZA_LUCE) == f"u-8f2a:{UTENZA_LUCE}"
+
+
+def test_device_name_per_tipo_utenza(make_client=None):
+    """Device nominati 'Elettricità <POD>' / 'Gas <PDR>'."""
+    from custom_components.bolletterepublic.flow_logic import device_name
+    from custom_components.bolletterepublic.pyportale.models import Utenza
+
+    luce = Utenza(id="IT001E00000000", tipo="elettrica", operatore="Enel",
+                  pod="IT001E00000000", unita="kWh")
+    gas = Utenza(id="00881110831417", tipo="gas", operatore="Yada",
+                 pdr="00881110831417", unita="Smc", coefficiente_conversione_kwh=10.69)
+    assert device_name(luce) == "Elettricità IT001E00000000"
+    assert device_name(gas) == "Gas 00881110831417"
