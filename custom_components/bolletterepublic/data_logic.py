@@ -152,3 +152,17 @@ def ultimo_mese_consuntivato(letture: Sequence) -> Optional[object]:
         return None
     key = lambda l: getattr(l, "mese", None) or getattr(l, "giorno", "")
     return max(letture, key=key)
+
+
+def entity_keys_for_utenza(is_gas: bool, fasce_abilitate: bool) -> set:
+    """Quali sensori creare per il tipo di utenza.
+
+    Elettricità: consumo_totale(kWh), ultimo_mese, fasce F1/F2/F3 (se abilitate).
+    Gas: consumo_totale_smc(m³), consumo_totale_kwh, ultimo_mese.
+    """
+    keys = {"consumo_totale_smc" if is_gas else "consumo_totale", "ultimo_mese"}
+    if is_gas:
+        keys.add("consumo_totale_kwh")
+    elif fasce_abilitate:
+        keys.update({"consumo_f1", "consumo_f2", "consumo_f3"})
+    return keys

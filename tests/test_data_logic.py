@@ -197,3 +197,15 @@ def test_ultimo_mese_consuntivato():
     u = ultimo_mese_consuntivato(mensili)
     assert u.mese == "2026-05" and u.valore == 187.52
     assert ultimo_mese_consuntivato([]) is None
+
+
+def test_entity_keys_per_tipo_utenza():
+    from custom_components.bolletterepublic.data_logic import entity_keys_for_utenza
+
+    luce = entity_keys_for_utenza(is_gas=False, fasce_abilitate=True)
+    assert luce == {"consumo_totale", "ultimo_mese", "consumo_f1", "consumo_f2", "consumo_f3"}
+    luce_no_fasce = entity_keys_for_utenza(is_gas=False, fasce_abilitate=False)
+    assert "consumo_f1" not in luce_no_fasce and "consumo_totale" in luce_no_fasce
+    gas = entity_keys_for_utenza(is_gas=True, fasce_abilitate=False)
+    assert gas == {"consumo_totale_smc", "consumo_totale_kwh", "ultimo_mese"}
+    assert "consumo_f1" not in gas and "consumo_totale" not in gas

@@ -14,7 +14,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_UTENZA_ID, DOMAIN
 from .coordinator import DailyCoordinator, HourlyCoordinator
-from .data_logic import consumo_totale, ultima_lettura_attributes, ultimo_mese_consuntivato
+from .data_logic import (
+    consumo_totale,
+    entity_keys_for_utenza,
+    ultima_lettura_attributes,
+    ultimo_mese_consuntivato,
+)
 
 
 class _Base(CoordinatorEntity, SensorEntity):
@@ -176,20 +181,28 @@ class ConsumoFasciaSensor(_Base):
 async def async_setup_entry(hass, entry, async_add_entities) -> None:  # noqa: F811
     hourly: HourlyCoordinator = hass.data[DOMAIN][entry.entry_id]["hourly"]
     daily: DailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
-    entities = [
-        ConsumoTotaleSensor(daily, entry),
-        ConsumoUltimoMeseSensor(daily, entry),
-        UltimaLetturaSensor(hourly, entry),
+    utenza = daily.data.utenza if daily.data else None
+    is_gas = bool(utenza and utenza.is_gas)
+    fasce = bool(utenza and utenza.fasce_abilitate)
+    keys = entity_keys_for_utenza(is_gas, fasce)
+
+    entities = [UltimaLetturaSensor(hourly, entry), UltimoRisparmioSensor(hourly, entry)]
+    if "consumo_totale" in keys:
+        entities.append(ConsumoTotaleSensor(daily, entry))
+    if "consumo_totale_smc" in keys:
+        entities.append(ConsumoTotaleSmcSensor(daily, entry))
+    if "consumo_totale_kwh" in keys:
+        entities.append(ConsumoTotaleKwhSensor(daily, entry))
+    if "ultimo_mese" in keys:
+        entities.append(ConsumoUltimoMeseSensor(daily, entry))
+    entities += [
         SpesaMeseCorrenteSensor(daily, entry),
         PrezzoEnergiaSensor(daily, entry),
         CostiFissiMeseSensor(daily, entry),
-        ConsumoTotaleSmcSensor(daily, entry),
-        UltimoRisparmioSensor(hourly, entry),
     ]
-    if daily.data and daily.data.utenza and daily.data.utenza.is_gas:
-        entities.append(ConsumoTotaleKwhSensor(daily, entry))
     for fascia in ("F1", "F2", "F3"):
-        entities.append(ConsumoFasciaSensor(daily, entry, fascia))
+        if f"consumo_{fascia.lower()}" in keys:
+            entities.append(ConsumoFasciaSensor(daily, entry, fascia))
     async_add_entities(entities)
 
 
