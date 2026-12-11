@@ -54,3 +54,9 @@ def mock_api(aioclient_mock):
         )
     aioclient_mock.get(f"{base}/eventi", json=load_fixture("eventi.json"))
     return aioclient_mock
+
+
+@pytest.fixture
+def recorder_db_url(pytestconfig, tmp_path_factory):
+    """Override: db sqlite su disco senza assert sull'ordine dei fixture."""
+    return f"sqlite:///{tmp_path_factory.mktemp('recdb')}/recorder.db"

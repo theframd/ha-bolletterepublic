@@ -49,10 +49,12 @@ async def async_update_statistics(
     """
     sid = sid or consumption_statistic_id(hass, utenza_id)
     metadata = {
-        "statistic_id": sid,  # Required: collega le statistiche all'entity
+        "statistic_id": sid,  # deve essere un entity_id valido (collega al sensore)
+        "name": f"Consumo {utenza_id}",
         "has_mean": False,
         "has_sum": True,
-        "source": DOMAIN,
+        # async_import_statistics accetta solo source="recorder" (fonte interna)
+        "source": "recorder",
         "unit_of_measurement": unit,
     }
     last = await hass.async_add_executor_job(

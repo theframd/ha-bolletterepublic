@@ -272,3 +272,77 @@ async def test_import_storico_scrive_statistiche(mock_recorder_before_hass, hass
     finally:
         for p_ in patches:
             p_.stop()
+
+
+async def test_statistiche_scritte_e_leggibili(recorder_mock, hass: HomeAssistant, mock_api):
+    """End-to-end con recorder reale: import -> statistiche nel DB leggibili via
+    statistics_during_period (la stessa API usata dalla Energy Dashboard)."""
+    from unittest.mock import AsyncMock, patch as _patch
+    from conftest import load_fixture
+    from custom_components.bolletterepublic.import_service import async_import_storico
+    from custom_components.bolletterepublic.pyportale.models import LetturaMensile
+    from homeassistant.components.recorder.statistics import statistics_during_period
+    from homeassistant.helpers import entity_registry as er
+    import datetime as dt
+
+    monthly = [
+        LetturaMensile(mese=m["mese"], valore=m["valore"], fasce=m.get("fasce", {}))
+        for m in load_fixture("letture_monthly_2026.json")["letture"]
+    ]
+    patches = _patch_client()
+    patches.append(
+        _patch(
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_utenze",
+            AsyncMock(
+                return_value=[
+                    Utenza(
+                        id=UTENZA_LUCE, tipo="elettrica", operatore="Enel Energia",
+                        pod=UTENZA_LUCE, tipo_misura="mensile", unita="kWh",
+                        aggiornato_al="2026-12-04T15:02:01+01:00",
+                    )
+                ]
+            ),
+        )
+    )
+    patches.append(
+        _patch(
+            "custom_components.bolletterepublic.pyportale.client.PyPortaleClient.get_letture",
+            AsyncMock(return_value=Page(items=monthly, next_cursor=None)),
+        )
+    )
+    for p_ in patches:
+        p_.start()
+    try:
+        await _flow_entra(hass, mock_api)
+        await hass.async_block_till_done()
+        entry = hass.config_entries.async_entries(DOMAIN)[0]
+        assert entry.state.name == "LOADED"
+        n = await async_import_storico(hass, entry, 365)
+        await hass.async_block_till_done()
+        from homeassistant.components.recorder import get_instance
+
+        await get_instance(hass).async_block_till_done()  # flush coda recorder
+        assert n == 10
+
+        ent_reg = er.async_get(hass)
+        eid = ent_reg.async_get_entity_id("sensor", DOMAIN, f"{UTENZA_LUCE}_consumo_totale")
+        assert eid, "sensore consumo_totale non trovato in entity registry"
+        stats = await hass.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc),
+            dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc),
+            {eid},
+            "day",
+            {"kWh": "kWh"},
+            {"sum", "state"},
+        )
+        await hass.async_block_till_done()
+        rows = stats.get(eid, [])
+        assert len(rows) >= 300, f"righe statistiche: {len(rows)}"
+        totale = rows[-1]["sum"] - (rows[0]["sum"] - rows[0]["change"] if rows[0].get("change") else 0)
+        print("RIGHE:", len(rows), "totale periodo:", totale)
+        assert len(rows) >= 300
+    finally:
+        for p_ in patches:
+            p_.stop()
